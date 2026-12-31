@@ -595,7 +595,6 @@ fn draw_over(c: &mut Canvas, app: &App, w: i32, h: i32, place: usize) {
     c.centered(cx, y + 13, &stats, MUTED, None);
     draw_keys(c, cx, y + 15, GOLD, None, &[
         ("Enter", lang.tr("nová hra", "new game")),
-        ("L", lang.other().name()),
         ("Q", lang.tr("konec", "quit")),
     ]);
 }
@@ -614,7 +613,7 @@ fn draw_help(c: &mut Canvas, w: i32, h: i32) {
         (("Pár", "Pair"), "A♥ A♣ 8♠ 5♦ 2♣"),
         (("Vysoká karta", "High card"), "A♠ J♦ 8♣ 6♥ 3♠"),
     ];
-    const KEYS: [(&str, Text); 10] = [
+    const KEYS: [(&str, Text); 9] = [
         ("F", ("složit karty", "fold")),
         ("C", ("check / dorovnat", "check / call")),
         ("R", ("navýšit", "raise")),
@@ -623,7 +622,6 @@ fn draw_help(c: &mut Canvas, w: i32, h: i32) {
         ("1 2 3 4", ("½, ¾, celý pot, all-in", "½, ¾, full pot, all-in")),
         ("T", ("nápověda šancí", "win chance hint")),
         ("S", ("rychlost hry", "game speed")),
-        ("L", ("English", "čeština")),
         ("Q", ("konec", "quit")),
     ];
     let (bw, bh) = (76, 18);
