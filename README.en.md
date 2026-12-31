@@ -1,3 +1,5 @@
+<a href="https://www.buymeacoffee.com/michalsara" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-red.png" alt="Buy Me A Coffee" style="height: 60px !important;width: 217px !important;" ></a>
+
 <p align="center">
   <img src="assets/logo.png" alt="Term Hold'em logo" width="608">
 </p>
@@ -173,3 +175,9 @@ The code is commented in Czech.
 | `src/ui.rs` | drawing on the screen |
 | `src/sound.rs` | sound effects |
 | `src/lang.rs` | language detection and translation helpers |
+
+## 🧑‍💻 Author
+
+- [More about the author](https://www.michalsara.cz)
+
+## ☕ If you like this repository, you can **[buy me a coffee](https://www.buymeacoffee.com/michalsara)**. Thanks!
