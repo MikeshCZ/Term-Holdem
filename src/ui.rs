@@ -250,7 +250,7 @@ fn chips(amount: u32) -> Vec<Rgb> {
 fn draw_chips(c: &mut Canvas, cx: i32, y: i32, amount: u32) {
     let lang = c.lang;
     let stack = chips(amount);
-    let label = lang.money(amount);
+    let label = lang.money_short(amount);
     let mut x = cx - (stack.len() as i32 + 1 + len(&label)) / 2;
     for col in stack {
         c.put(x, y, '●', col, None);
@@ -579,9 +579,10 @@ fn draw_over(c: &mut Canvas, app: &App, w: i32, h: i32, place: usize) {
         c.centered(cx, y + 5, "│    $0     │", MUTED, None);
         c.centered(cx, y + 6, "└───────────┘", MUTED, None);
         c.centered(cx, y + 8, lang.tr("Žetony došly", "Out of chips"), RED, None);
+        let players = app.setup.opponents + 1;
         let text = lang.tr(
-            format!("Konečné umístění: {place}. místo z 6"),
-            format!("You finished number {place} of 6"),
+            format!("Konečné umístění: {place}. místo z {players}"),
+            format!("You finished number {place} of {players}"),
         );
         c.centered(cx, y + 11, &text, TEXT, None);
     }
@@ -679,6 +680,11 @@ fn draw_table_screen(c: &mut Canvas, app: &App, area: Rect) {
     draw_footer(c, app, area);
 }
 
+/// Blind do horní lišty: od deseti tisíc zkráceně, třeba 15K.
+fn short(n: u32) -> String {
+    if n >= 10_000 && n.is_multiple_of(1000) { format!("{}K", n / 1000) } else { n.to_string() }
+}
+
 fn draw_header(c: &mut Canvas, app: &App, w: i32) {
     let lang = c.lang;
     let g = &app.game;
@@ -687,20 +693,24 @@ fn draw_header(c: &mut Canvas, app: &App, w: i32) {
     let x = c.bold(x, 0, "♥", RED, None);
     let x = c.bold(x, 0, "♣", TEXT, None);
     let x = c.bold(x, 0, "♦", RED, None);
-    c.bold(x + 1, 0, "TERM HOLD'EM", GOLD, None);
+    let title_end = c.bold(x + 1, 0, "TERM HOLD'EM", GOLD, None);
     let left = HANDS_PER_LEVEL - (g.hand_no - 1) % HANDS_PER_LEVEL;
-    let info = format!(
+    let mut info = format!(
         "{} {}  │  {} {}/{}  │  {} {}  │  {} {}×",
         lang.tr("Hra", "Hand"),
         g.hand_no,
         lang.tr("Blindy", "Blinds"),
-        g.small_blind,
-        g.big_blind,
+        short(g.small_blind),
+        short(g.big_blind),
         lang.tr("Do zvýšení", "Next level in"),
         left,
         lang.tr("Rychlost", "Speed"),
         app.speed
     );
+    // Vysoké blindy by v úzkém okně přepsaly název hry.
+    if w - len(&info) - 1 < title_end + 2 {
+        info = info.replace("  │  ", " │ ");
+    }
     c.text(w - len(&info) - 1, 0, &info, MUTED, None);
 }
 
@@ -765,7 +775,7 @@ fn draw_board(c: &mut Canvas, app: &App, l: &Layout) {
 
     let (px, py) = l.pot();
     if g.pot > 0 {
-        let label = format!("POT {}", lang.money(g.pot));
+        let label = format!("POT {}", lang.money_short(g.pot));
         let stack = chips(g.pot);
         let mut x = px - (len(&label) + 3 + stack.len() as i32) / 2;
         for col in stack {

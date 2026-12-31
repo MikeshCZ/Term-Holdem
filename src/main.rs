@@ -1,5 +1,6 @@
 mod ai;
 mod app;
+mod args;
 mod cards;
 mod eval;
 mod game;
@@ -7,21 +8,40 @@ mod lang;
 mod ui;
 
 use app::App;
+use args::{Command, Setup};
+use lang::Lang;
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 use std::time::{Duration, Instant};
 
 const FRAME: Duration = Duration::from_millis(33);
 
 fn main() -> std::io::Result<()> {
+    let lang = Lang::detect();
+    let args = std::env::args_os().skip(1).map(|a| a.to_string_lossy().into_owned());
+    let setup = match args::parse(args, lang) {
+        Ok(Command::Play(setup)) => setup,
+        Ok(Command::Version) => {
+            println!("{} {}", env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION"));
+            return Ok(());
+        }
+        Err(message) => {
+            eprintln!("{message}\n\n{}", args::usage(lang));
+            std::process::exit(2);
+        }
+    };
     ui::detect_colors();
     let mut terminal = ratatui::init();
-    let result = run(&mut terminal);
+    let result = run(&mut terminal, lang, setup);
     ratatui::restore();
     result
 }
 
-fn run(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
-    let mut app = App::new(rand::random(), lang::Lang::detect());
+fn run(
+    terminal: &mut ratatui::DefaultTerminal,
+    lang: Lang,
+    setup: Setup,
+) -> std::io::Result<()> {
+    let mut app = App::new(rand::random(), lang, setup);
     let mut last = Instant::now();
     while !app.should_quit {
         // Po uspání počítače nechceme přeskočit půl hry najednou.

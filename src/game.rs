@@ -4,9 +4,9 @@ use crate::cards::{Card, shuffled_deck};
 use crate::eval::{Score, evaluate};
 use rand::rngs::StdRng;
 
-pub const START_STACK: u32 = 2000;
 pub const HANDS_PER_LEVEL: u32 = 8;
-const LEVELS: [(u32, u32); 10] = [
+/// Poslední úrovně jsou pro turnaje s nejvíc žetony, aby se nevlekly.
+const LEVELS: [(u32, u32); 22] = [
     (10, 20),
     (15, 30),
     (25, 50),
@@ -17,6 +17,18 @@ const LEVELS: [(u32, u32); 10] = [
     (200, 400),
     (300, 600),
     (500, 1000),
+    (600, 1200),
+    (800, 1600),
+    (1000, 2000),
+    (1500, 3000),
+    (2000, 4000),
+    (3000, 6000),
+    (4000, 8000),
+    (5000, 10_000),
+    (6000, 12_000),
+    (8000, 16_000),
+    (10_000, 20_000),
+    (15_000, 30_000),
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -121,13 +133,13 @@ pub struct Game {
 }
 
 impl Game {
-    pub fn new(names: &[&str], button: usize) -> Self {
+    pub fn new(names: &[&str], stack: u32, button: usize) -> Self {
         Game {
             players: names
                 .iter()
                 .map(|n| Player {
                     name: n.to_string(),
-                    stack: START_STACK,
+                    stack,
                     hole: None,
                     folded: false,
                     bet: 0,
@@ -452,7 +464,7 @@ mod tests {
 
     fn game(stacks: &[u32]) -> Game {
         let names = vec!["x"; stacks.len()];
-        let mut g = Game::new(&names, stacks.len() - 1);
+        let mut g = Game::new(&names, 0, stacks.len() - 1);
         for (p, s) in g.players.iter_mut().zip(stacks) {
             p.stack = *s;
         }
@@ -478,6 +490,21 @@ mod tests {
         // Ve dvou má dealer malý blind a před flopem mluví první.
         let g = game(&[1000; 2]);
         assert_eq!((g.button, g.small_blind_seat, g.to_act), (0, 0, Some(0)));
+    }
+
+    #[test]
+    fn blinds_keep_going_up() {
+        for pair in LEVELS.windows(2) {
+            assert!(pair[0].0 < pair[1].0 && pair[1].0 <= pair[0].0 * 2, "{pair:?}");
+        }
+        assert!(LEVELS.iter().all(|(sb, bb)| sb * 2 == *bb));
+        let mut g = game(&[100_000; 3]);
+        g.hand_no = 10 * HANDS_PER_LEVEL;
+        g.start_hand(&mut StdRng::seed_from_u64(1));
+        assert_eq!((g.small_blind, g.big_blind), (600, 1200));
+        g.hand_no = 1000;
+        g.start_hand(&mut StdRng::seed_from_u64(1));
+        assert_eq!((g.small_blind, g.big_blind), (15_000, 30_000));
     }
 
     #[test]

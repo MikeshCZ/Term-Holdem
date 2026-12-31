@@ -65,6 +65,18 @@ impl Lang {
         }
         out
     }
+
+    /// Od deseti tisíc zaokrouhleně na stovky: `$12,5K`. Jen tam, kde nejde o přesnost.
+    pub fn money_short(self, n: u32) -> String {
+        if n < 10_000 {
+            return self.money(n);
+        }
+        let hundreds = (n + 50) / 100;
+        match hundreds % 10 {
+            0 => format!("${}K", hundreds / 10),
+            tenth => format!("${}{}{tenth}K", hundreds / 10, self.tr(',', '.')),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -98,5 +110,15 @@ mod tests {
         assert_eq!(Lang::Cs.money(1480), "$1 480");
         assert_eq!(Lang::Cs.money(1234567), "$1 234 567");
         assert_eq!(Lang::En.money(1234567), "$1,234,567");
+    }
+
+    #[test]
+    fn short_money_starts_at_ten_thousand() {
+        assert_eq!(Lang::Cs.money_short(9_999), "$9 999");
+        assert_eq!(Lang::Cs.money_short(10_000), "$10K");
+        assert_eq!(Lang::Cs.money_short(12_460), "$12,5K");
+        assert_eq!(Lang::En.money_short(12_460), "$12.5K");
+        assert_eq!(Lang::En.money_short(99_980), "$100K");
+        assert_eq!(Lang::Cs.money_short(600_000), "$600K");
     }
 }

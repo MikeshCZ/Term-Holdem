@@ -37,7 +37,7 @@ Kliknutím se obrázek zvětší.
 
 ## Funkce
 
-- turnaj pro šest hráčů: každý začíná s $2 000, blindy postupně rostou a vyhrává poslední, komu zbydou žetony
+- turnaj pro dva až šest hráčů: každý začíná se stejným počtem žetonů, blindy postupně rostou a vyhrává poslední, komu nějaké zbydou
 - kompletní pravidla no-limit včetně vedlejších potů, dělení potu a vracení nedorovnaných sázek
 - pět soupeřů, kteří se liší sázením, blafováním i hláškami a nikdy nevidí tvoje karty
 - animované karty a žetony
@@ -73,7 +73,16 @@ Nejlíp hra vypadá v terminálu s 24bitovými barvami, které pozná podle prom
 
 ```sh
 term-holdem
+term-holdem --chips 20000 --players 3
 ```
+
+| Argument | Význam |
+| --- | --- |
+| `--chips N` | žetony každého hráče na začátku, 1000 až 100000, výchozí je 5000 |
+| `--players N` | počet soupeřů, 1 až 5, výchozí je 5 |
+| `--version` | vypíše verzi a skončí |
+
+Když je soupeřů méně než pět, vylosují se pro každou novou hru znovu. Blindy na počtu žetonů nezávisí, takže s více žetony trvá turnaj déle.
 
 ### Ovládání
 
@@ -146,6 +155,7 @@ Ve složce `.vscode` je připravené ladění (F5) a úlohy pro debug i release.
 | Soubor | Obsah |
 | --- | --- |
 | `src/main.rs` | spuštění a hlavní smyčka |
+| `src/args.rs` | argumenty příkazové řádky |
 | `src/app.rs` | průběh hry v čase, ovládání a záznam hry |
 | `src/game.rs` | pravidla: blindy, sázky, vedlejší poty, rozdělení výhry |
 | `src/eval.rs` | vyhodnocení a popis kombinací |

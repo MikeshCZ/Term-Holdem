@@ -1,6 +1,7 @@
 //! Průběh hry v čase: tahy AI, animace, vstup hráče.
 
 use crate::ai::{CHARACTERS, Mood, View, decide};
+use crate::args::Setup;
 use crate::cards::Card;
 use crate::eval::{Shown, best_five};
 use crate::game::{Action, Game, Label, Legal, Street, Win};
@@ -117,6 +118,7 @@ impl Event {
 
 pub struct App {
     pub lang: Lang,
+    pub setup: Setup,
     pub screen: Screen,
     pub game: Game,
     pub stage: Stage,
@@ -149,14 +151,21 @@ pub struct App {
 }
 
 impl App {
-    pub fn new(seed: u64, lang: Lang) -> Self {
+    pub fn new(seed: u64, lang: Lang, setup: Setup) -> Self {
         let mut rng = StdRng::seed_from_u64(seed);
         let mut names = vec![lang.of(DEFAULT_NAME)];
         names.extend(CHARACTERS.iter().map(|c| lang.of(c.name)));
+        let mut game = Game::new(&names, setup.chips, rng.random_range(0..SEATS));
+        // Kdo nehraje, má u stolu prázdné místo, stejně jako vyřazený hráč.
+        let absent = CHARACTERS.len() - setup.opponents as usize;
+        for k in rand::seq::index::sample(&mut rng, CHARACTERS.len(), absent) {
+            game.players[k + 1].stack = 0;
+        }
         App {
             lang,
+            setup,
             screen: Screen::Title,
-            game: Game::new(&names, rng.random_range(0..SEATS)),
+            game,
             stage: Stage::Turn,
             clock: 0.0,
             time: 0.0,
@@ -194,7 +203,7 @@ impl App {
     }
 
     fn restart(&mut self) {
-        let mut fresh = App::new(self.rng.random(), self.lang);
+        let mut fresh = App::new(self.rng.random(), self.lang, self.setup);
         fresh.time = self.time;
         fresh.speed = self.speed;
         fresh.hints = self.hints;
@@ -606,7 +615,12 @@ mod tests {
         for seed in 0..12u64 {
             let (w, h) = sizes[seed as usize % sizes.len()];
             let mut term = Terminal::new(TestBackend::new(w, h)).unwrap();
-            let mut app = App::new(seed, if seed % 2 == 0 { Lang::Cs } else { Lang::En });
+            let setup = Setup {
+                chips: [1_000, 10_000, 100_000][seed as usize % 3],
+                opponents: 1 + seed as u32 % 5,
+            };
+            let lang = if seed % 2 == 0 { Lang::Cs } else { Lang::En };
+            let mut app = App::new(seed, lang, setup);
             let mut rng = StdRng::seed_from_u64(seed);
             app.handle_key(KeyCode::Enter);
             type_name(&mut app, "WWWWWWWWWWWWWWWWWWWW");
@@ -646,7 +660,7 @@ mod tests {
                     }
                 }
                 let chips: u32 = app.game.players.iter().map(|p| p.stack + p.bet).sum();
-                assert_eq!(chips + app.game.pot, 6 * crate::game::START_STACK);
+                assert_eq!(chips + app.game.pot, (setup.opponents + 1) * setup.chips);
             }
             term.draw(|f| ui::draw(f, &app)).unwrap();
         }
@@ -655,7 +669,7 @@ mod tests {
     #[test]
     fn showdown_logs_every_remaining_hand() {
         use crate::eval::tests::cards;
-        let mut app = App::new(1, Lang::Cs);
+        let mut app = App::new(1, Lang::Cs, Setup::default());
         app.restart();
         app.game.board = cards("Qs 9h 7c 3d 2h");
         for (i, p) in app.game.players.iter_mut().enumerate() {
@@ -702,8 +716,48 @@ mod tests {
     }
 
     #[test]
+    fn opponents_are_drawn_at_random() {
+        for opponents in 1..=5 {
+            let mut seen = [false; SEATS];
+            let mut app = App::new(1, Lang::Cs, Setup { chips: 5_000, opponents });
+            for _ in 0..60 {
+                app.restart(); // každá nová hra losuje znovu
+                let players = &app.game.players;
+                assert!(players[HUMAN].in_hand());
+                assert_eq!(players.iter().filter(|p| p.in_hand()).count(), opponents as usize + 1);
+                assert!(players.iter().all(|p| p.in_hand() || p.is_out()));
+                assert!(players.iter().all(|p| p.is_out() || p.stack + p.bet == 5_000));
+                for (s, p) in seen.iter_mut().zip(players) {
+                    *s |= p.in_hand();
+                }
+            }
+            assert_eq!(seen, [true; SEATS]);
+        }
+    }
+
+    #[test]
+    fn header_fits_high_blinds() {
+        let levels = [(144, "5000/10K"), (160, "8000/16K"), (168, "10K/20K"), (998, "15K/30K")];
+        for (lang, (hand_no, blinds)) in
+            [Lang::Cs, Lang::En].into_iter().flat_map(|l| levels.map(|x| (l, x)))
+        {
+            let mut app = App::new(1, lang, Setup { chips: 100_000, opponents: 5 });
+            app.restart();
+            app.game.hand_no = hand_no - 1;
+            app.start_hand();
+            let mut term = Terminal::new(TestBackend::new(80, 24)).unwrap();
+            term.draw(|f| ui::draw(f, &app)).unwrap();
+            let cells = &term.backend().buffer().content()[..80];
+            let header: String = cells.iter().map(|c| c.symbol()).collect();
+            assert!(header.contains("TERM HOLD'EM  "), "{header}");
+            assert!(header.contains(&format!(" {hand_no} ")), "{header}");
+            assert!(header.contains(&format!(" {blinds} ")), "{header}");
+        }
+    }
+
+    #[test]
     fn eliminated_player_disappears_next_hand() {
-        let mut app = App::new(1, Lang::Cs);
+        let mut app = App::new(1, Lang::Cs, Setup::default());
         app.restart();
         let name = app.game.players[3].name.clone();
         let mut term = Terminal::new(TestBackend::new(100, 30)).unwrap();
@@ -727,7 +781,7 @@ mod tests {
 
     /// Zadá jméno a vrátí, jak se hráč u stolu opravdu jmenuje.
     fn seated_as(typed: &str) -> String {
-        let mut app = App::new(1, Lang::Cs);
+        let mut app = App::new(1, Lang::Cs, Setup::default());
         app.handle_key(KeyCode::Enter);
         type_name(&mut app, typed);
         app.handle_key(KeyCode::Enter);
@@ -747,7 +801,7 @@ mod tests {
 
     #[test]
     fn language_switch_renames_only_defaults() {
-        let mut app = App::new(1, Lang::Cs);
+        let mut app = App::new(1, Lang::Cs, Setup::default());
         app.restart();
         app.handle_key(KeyCode::Char('l'));
         assert_eq!(app.lang, Lang::En);
@@ -767,7 +821,7 @@ mod tests {
 
     #[test]
     fn name_survives_a_new_game() {
-        let mut app = App::new(1, Lang::Cs);
+        let mut app = App::new(1, Lang::Cs, Setup::default());
         app.handle_key(KeyCode::Enter);
         type_name(&mut app, "Janaa");
         app.handle_key(KeyCode::Backspace);

@@ -470,8 +470,10 @@ mod tests {
     use super::*;
     use crate::lang::Lang;
     use crate::eval::tests::cards;
-    use crate::game::{Label, START_STACK, Street};
+    use crate::game::{Label, Street};
     use rand::SeedableRng;
+
+    const START_STACK: u32 = 2000;
 
     fn hole(s: &str) -> [Card; 2] {
         let c = cards(s);
@@ -512,7 +514,7 @@ mod tests {
     #[test]
     fn trash_never_calls_a_huge_shove() {
         let mut rng = StdRng::seed_from_u64(5);
-        let mut g = Game::new(&["a", "b", "c"], 2);
+        let mut g = Game::new(&["a", "b", "c"], START_STACK, 2);
         g.start_hand(&mut rng);
         g.apply(Action::RaiseTo(START_STACK));
         let i = g.to_act.unwrap();
@@ -534,7 +536,7 @@ mod tests {
         for seed in 0..60 {
             let mut rng = StdRng::seed_from_u64(seed);
             let names: Vec<&str> = CHARACTERS.iter().map(|c| c.name.0).collect();
-            let mut g = Game::new(&names, seed as usize % 5);
+            let mut g = Game::new(&names, START_STACK, seed as usize % 5);
             let total = START_STACK * 5;
             while g.alive() > 1 {
                 assert!(g.hand_no < 2000, "turnaj {seed} nekončí");

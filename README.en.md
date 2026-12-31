@@ -37,7 +37,7 @@ Click an image to enlarge it.
 
 ## Features
 
-- tournament for six: everyone starts with $2,000, the blinds keep going up and the last one with chips wins
+- tournament for two to six players: everyone starts with the same number of chips, the blinds keep going up and the last one with chips wins
 - complete no-limit rules including side pots, split pots and uncalled bets
 - five opponents who differ in how they bet, bluff and talk, and who never see your cards
 - animated cards and chips
@@ -73,7 +73,16 @@ The game looks best in a terminal with 24-bit colors, which it recognizes by the
 
 ```sh
 term-holdem
+term-holdem --chips 20000 --players 3
 ```
+
+| Argument | Meaning |
+| --- | --- |
+| `--chips N` | starting chips of each player, 1000 to 100000, 5000 by default |
+| `--players N` | number of opponents, 1 to 5, 5 by default |
+| `--version` | print the version and exit |
+
+With fewer than five opponents, they are drawn at random again for every new game. The blinds do not depend on the number of chips, so a tournament with more chips takes longer.
 
 ### Controls
 
@@ -148,6 +157,7 @@ The code is commented in Czech.
 | File | Contents |
 | --- | --- |
 | `src/main.rs` | start and the main loop |
+| `src/args.rs` | command-line arguments |
 | `src/app.rs` | the course of the game in time, controls and hand history |
 | `src/game.rs` | rules: blinds, bets, side pots, splitting the winnings |
 | `src/eval.rs` | evaluation and description of poker hands |
