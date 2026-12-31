@@ -509,7 +509,11 @@ fn draw_title(c: &mut Canvas, app: &App, w: i32, h: i32) {
     let cx = w / 2;
     let top = (h - 22) / 2;
 
-    draw_logo(c, cx - LOGO_W / 2, top + 1, app.time);
+    let logo = cx - LOGO_W / 2;
+    draw_logo(c, logo, top + 1, app.time);
+    // Verze končí pod pravým okrajem posledního písmene, stín se nepočítá.
+    let version = concat!("v", env!("CARGO_PKG_VERSION"));
+    c.text(logo + LOGO_W - 1 - len(version), top + 5, version, MUTED, None);
     c.centered(cx, top + 6, "T E X A S   H O L D ' E M", MUTED, None);
     if app.screen == Screen::Name {
         return draw_name_prompt(c, app, cx, top + 9);
