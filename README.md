@@ -1,139 +1,139 @@
 <p align="center">
-  <img src="assets/logo.png" alt="Term Hold'em logo" width="608">
+  <img src="assets/logo.png" alt="Logo Term Hold'em" width="608">
 </p>
 
-**English** | [Česky](README.cs.md)
+**Česky** | [English](README.en.md)
 
 # Term Hold'em
 
-No-limit Texas Hold'em for the terminal: you against five computer opponents, each with a personality of their own. It is written in Rust on top of [Ratatui](https://ratatui.rs).
+No-limit Texas Hold'em v terminálu: ty proti pěti počítačovým soupeřům, každý s vlastní povahou. Hra je napsaná v Rustu nad knihovnou [Ratatui](https://ratatui.rs).
 
-## Screenshots
+## Ukázky
 
-Click an image to enlarge it.
+Kliknutím se obrázek zvětší.
 
 <table>
   <tr>
     <td width="50%" align="center">
-      <a href="assets/screen-01.webp"><img src="assets/screen-01.webp" alt="Title screen with a royal flush and the list of opponents"></a><br>
-      Title screen with your opponents
+      <a href="assets/screen-01.webp"><img src="assets/screen-01.webp" alt="Úvodní obrazovka s královskou postupkou a seznamem soupeřů"></a><br>
+      Úvodní obrazovka se soupeři
     </td>
     <td width="50%" align="center">
-      <a href="assets/screen-02.webp"><img src="assets/screen-02.webp" alt="Poker table with the player to act and the chance to win shown"></a><br>
-      Your turn, with the chance to win
+      <a href="assets/screen-02.webp"><img src="assets/screen-02.webp" alt="Pokerový stůl, hráč je na tahu a vidí svou šanci na výhru"></a><br>
+      Tvůj tah i s šancí na výhru
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <a href="assets/screen-03.webp"><img src="assets/screen-03.webp" alt="Showdown won by the player, all hands are listed in the hand history"></a><br>
-      Showdown
+      <a href="assets/screen-03.webp"><img src="assets/screen-03.webp" alt="Vyložení karet, které vyhrál hráč, v průběhu hry jsou kombinace všech"></a><br>
+      Vyložení karet
     </td>
     <td width="50%" align="center">
-      <a href="assets/screen-04.webp"><img src="assets/screen-04.webp" alt="Help window with poker hands and controls"></a><br>
-      Help with hands and controls
+      <a href="assets/screen-04.webp"><img src="assets/screen-04.webp" alt="Okno nápovědy s kombinacemi a ovládáním"></a><br>
+      Nápověda s kombinacemi a ovládáním
     </td>
   </tr>
 </table>
 
-## Features
+## Funkce
 
-- tournament for six: everyone starts with $2,000, the blinds keep going up and the last one with chips wins
-- complete no-limit rules including side pots, split pots and uncalled bets
-- five opponents who differ in how they bet, bluff and talk, and who never see your cards
-- animated cards and chips
-- an optional estimate of your chance to win
-- a hand history that lists the hands of everyone who stayed until the end, and the kicker when it decides
-- three game speeds
-- interface in Czech and English, switchable at any time
+- turnaj pro šest hráčů: každý začíná s $2 000, blindy postupně rostou a vyhrává poslední, komu zbydou žetony
+- kompletní pravidla no-limit včetně vedlejších potů, dělení potu a vracení nedorovnaných sázek
+- pět soupeřů, kteří se liší sázením, blafováním i hláškami a nikdy nevidí tvoje karty
+- animované karty a žetony
+- volitelný odhad šance na výhru
+- průběh hry, který vypíše kombinace všech, kdo zůstali do konce, a vysokou kartu, když rozhodla
+- tři rychlosti hry
+- rozhraní v češtině a angličtině, jde kdykoliv přepnout
 
-## Supported systems
+## Podporované systémy
 
-| System | Status |
+| Systém | Stav |
 | --- | --- |
-| macOS | supported |
-| Linux, Windows | should work, not tested yet |
+| macOS | podporovaný |
+| Linux, Windows | mělo by fungovat, zatím nevyzkoušené |
 
-## Installation
+## Instalace
 
-You need [Rust](https://www.rust-lang.org/tools/install) 1.89 or newer. In the project folder, run:
+Potřebuješ [Rust](https://www.rust-lang.org/tools/install) 1.89 nebo novější. V adresáři projektu spusť:
 
 ```sh
 cargo install --path . --locked
 ```
 
-This installs the `term-holdem` program. To just try the game without installing it, use `cargo run --release`.
+Tím se nainstaluje program `term-holdem`. Jen na vyzkoušení bez instalace stačí `cargo run --release`.
 
-### Terminal
+### Terminál
 
-The window has to be at least 80×24 characters. From 116 columns up, the hand history is shown next to the table.
+Okno musí mít aspoň 80×24 znaků. Od 116 sloupců se vedle stolu ukáže i průběh hry.
 
-The game looks best in a terminal with 24-bit colors, which it recognizes by the `COLORTERM` variable. Elsewhere it uses the 256-color palette.
+Nejlíp hra vypadá v terminálu s 24bitovými barvami, které pozná podle proměnné `COLORTERM`. Jinde použije paletu 256 barev.
 
-## Usage
+## Použití
 
 ```sh
 term-holdem
 ```
 
-### Controls
+### Ovládání
 
-The game shows the same overview, along with the ranking of poker hands, when you press `H`.
+Stejný přehled i s pořadím kombinací zobrazí přímo ve hře klávesa `H`.
 
-**At the table**
+**U stolu**
 
-| Key | Action |
+| Klávesa | Akce |
 | --- | --- |
-| `F` | fold |
-| `C` | check or call |
-| `R` | bet or raise, then pick the amount |
-| `A` | all-in, `Enter` confirms it |
-| `Enter` | next hand |
+| `F` | složit |
+| `C` | check nebo dorovnat |
+| `R` | vsadit nebo navýšit, pak se vybírá částka |
+| `A` | all-in, potvrzuje se klávesou `Enter` |
+| `Enter` | další hra |
 
-**Choosing the amount**
+**Výběr částky**
 
-| Key | Action |
+| Klávesa | Akce |
 | --- | --- |
-| `←` / `→` | one big blind less / more |
-| `↓` / `↑` | five big blinds less / more |
-| `1`, `2`, `3` | half, three quarters, the whole pot |
+| `←` / `→` | o jeden velký blind míň / víc |
+| `↓` / `↑` | o pět velkých blindů míň / víc |
+| `1`, `2`, `3` | polovina, tři čtvrtiny, celý pot |
 | `4`, `A` | all-in |
-| `Enter` / `Esc` | confirm / cancel |
+| `Enter` / `Esc` | potvrdit / zrušit |
 
-**Other**
+**Ostatní**
 
-| Key | Action |
+| Klávesa | Akce |
 | --- | --- |
-| `T` | chance to win on or off |
-| `S` | game speed: 1×, 2×, 4× |
-| `L` | switch between English and Czech |
-| `H`, `?` | help |
-| `Q` | quit, asks first at the table |
-| `Ctrl+C` | quit without asking |
+| `T` | zapnout nebo vypnout šanci na výhru |
+| `S` | rychlost hry: 1×, 2×, 4× |
+| `L` | přepnout češtinu a angličtinu |
+| `H`, `?` | nápověda |
+| `Q` | konec, u stolu až po potvrzení |
+| `Ctrl+C` | konec bez dotazu |
 
-### Opponents
+### Soupeři
 
-| Name | Style |
+| Jméno | Styl |
 | --- | --- |
-| Marie | a careful granny who bets only the goods |
-| Karel | a notorious bluffer |
-| Prof | goes by probabilities |
-| Joe | a cowboy who wants to see every flop |
-| R-7 | a robot with a balanced strategy |
+| Marie | opatrná babička, sází jen s trumfy |
+| Karel | notorický blafař |
+| Docent | řídí se pravděpodobností |
+| Joe | kovboj, chce vidět každý flop |
+| R-7 | robot s vyváženou strategií |
 
-Opponents decide by a Monte Carlo estimate of their chances and by their personality. They only know their own cards and what is visible on the table. After losing a big pot, they play more recklessly for a while.
+Soupeři se rozhodují podle odhadu šancí metodou Monte Carlo a podle své povahy. Znají jen vlastní karty a to, co je vidět na stole. Po prohře velkého potu hrají chvíli zbrkleji.
 
-### Language
+### Jazyk
 
-At the start, the language follows the `LC_ALL`, `LC_MESSAGES` and `LANG` variables, and the system settings when they name no language. On a Czech system it means Czech, on any other English.
+Při spuštění se jazyk řídí proměnnými `LC_ALL`, `LC_MESSAGES` a `LANG`, a když v nich žádný jazyk není, nastavením systému. V českém systému to znamená češtinu, v každém jiném angličtinu.
 
-The `L` key switches it at any time except while you type your name. The choice lasts until you quit.
+Klávesa `L` ho přepne kdykoliv kromě psaní jména. Volba platí do ukončení programu.
 
-## Limitations
+## Omezení
 
-- A game in progress is not saved, quitting ends it.
-- There is no multiplayer, you can only play against the computer.
+- Rozehraná hra se neukládá, ukončením programu končí.
+- Hrát jde jen proti počítači, hra pro víc lidí chybí.
 
-## Development
+## Vývoj
 
 ```sh
 cargo run
@@ -141,17 +141,16 @@ cargo test
 cargo clippy --all-targets
 ```
 
-The `.vscode` folder has debugging (F5) and tasks for debug and release builds ready. They need the rust-analyzer and CodeLLDB extensions.
+Ve složce `.vscode` je připravené ladění (F5) a úlohy pro debug i release. Vyžadují rozšíření rust-analyzer a CodeLLDB.
 
-The code is commented in Czech.
-
-| File | Contents |
+| Soubor | Obsah |
 | --- | --- |
-| `src/main.rs` | start and the main loop |
-| `src/app.rs` | the course of the game in time, controls and hand history |
-| `src/game.rs` | rules: blinds, bets, side pots, splitting the winnings |
-| `src/eval.rs` | evaluation and description of poker hands |
-| `src/ai.rs` | opponents and their decisions |
-| `src/cards.rs` | cards and the deck |
-| `src/ui.rs` | drawing on the screen |
-| `src/lang.rs` | language detection and translation helpers |
+| `src/main.rs` | spuštění a hlavní smyčka |
+| `src/app.rs` | průběh hry v čase, ovládání a záznam hry |
+| `src/game.rs` | pravidla: blindy, sázky, vedlejší poty, rozdělení výhry |
+| `src/eval.rs` | vyhodnocení a popis kombinací |
+| `src/ai.rs` | soupeři a jejich rozhodování |
+| `src/cards.rs` | karty a balíček |
+| `src/ui.rs` | kreslení na obrazovku |
+| `src/lang.rs` | rozpoznání jazyka a pomůcky pro překlady |
+| `README.en.md` | anglická verze tohoto README |

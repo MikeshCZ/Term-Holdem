@@ -1,0 +1,157 @@
+<p align="center">
+  <img src="assets/logo.png" alt="Term Hold'em logo" width="608">
+</p>
+
+[Česky](README.md) | **English**
+
+# Term Hold'em
+
+No-limit Texas Hold'em for the terminal: you against five computer opponents, each with a personality of their own. It is written in Rust on top of [Ratatui](https://ratatui.rs).
+
+## Screenshots
+
+Click an image to enlarge it.
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <a href="assets/screen-01.webp"><img src="assets/screen-01.webp" alt="Title screen with a royal flush and the list of opponents"></a><br>
+      Title screen with your opponents
+    </td>
+    <td width="50%" align="center">
+      <a href="assets/screen-02.webp"><img src="assets/screen-02.webp" alt="Poker table with the player to act and the chance to win shown"></a><br>
+      Your turn, with the chance to win
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="assets/screen-03.webp"><img src="assets/screen-03.webp" alt="Showdown won by the player, all hands are listed in the hand history"></a><br>
+      Showdown
+    </td>
+    <td width="50%" align="center">
+      <a href="assets/screen-04.webp"><img src="assets/screen-04.webp" alt="Help window with poker hands and controls"></a><br>
+      Help with hands and controls
+    </td>
+  </tr>
+</table>
+
+## Features
+
+- tournament for six: everyone starts with $2,000, the blinds keep going up and the last one with chips wins
+- complete no-limit rules including side pots, split pots and uncalled bets
+- five opponents who differ in how they bet, bluff and talk, and who never see your cards
+- animated cards and chips
+- an optional estimate of your chance to win
+- a hand history that lists the hands of everyone who stayed until the end, and the kicker when it decides
+- three game speeds
+- interface in Czech and English, switchable at any time
+
+## Supported systems
+
+| System | Status |
+| --- | --- |
+| macOS | supported |
+| Linux, Windows | should work, not tested yet |
+
+## Installation
+
+You need [Rust](https://www.rust-lang.org/tools/install) 1.89 or newer. In the project folder, run:
+
+```sh
+cargo install --path . --locked
+```
+
+This installs the `term-holdem` program. To just try the game without installing it, use `cargo run --release`.
+
+### Terminal
+
+The window has to be at least 80×24 characters. From 116 columns up, the hand history is shown next to the table.
+
+The game looks best in a terminal with 24-bit colors, which it recognizes by the `COLORTERM` variable. Elsewhere it uses the 256-color palette.
+
+## Usage
+
+```sh
+term-holdem
+```
+
+### Controls
+
+The game shows the same overview, along with the ranking of poker hands, when you press `H`.
+
+**At the table**
+
+| Key | Action |
+| --- | --- |
+| `F` | fold |
+| `C` | check or call |
+| `R` | bet or raise, then pick the amount |
+| `A` | all-in, `Enter` confirms it |
+| `Enter` | next hand |
+
+**Choosing the amount**
+
+| Key | Action |
+| --- | --- |
+| `←` / `→` | one big blind less / more |
+| `↓` / `↑` | five big blinds less / more |
+| `1`, `2`, `3` | half, three quarters, the whole pot |
+| `4`, `A` | all-in |
+| `Enter` / `Esc` | confirm / cancel |
+
+**Other**
+
+| Key | Action |
+| --- | --- |
+| `T` | chance to win on or off |
+| `S` | game speed: 1×, 2×, 4× |
+| `L` | switch between English and Czech |
+| `H`, `?` | help |
+| `Q` | quit, asks first at the table |
+| `Ctrl+C` | quit without asking |
+
+### Opponents
+
+| Name | Style |
+| --- | --- |
+| Marie | a careful granny who bets only the goods |
+| Karel | a notorious bluffer |
+| Prof | goes by probabilities |
+| Joe | a cowboy who wants to see every flop |
+| R-7 | a robot with a balanced strategy |
+
+Opponents decide by a Monte Carlo estimate of their chances and by their personality. They only know their own cards and what is visible on the table. After losing a big pot, they play more recklessly for a while.
+
+### Language
+
+At the start, the language follows the `LC_ALL`, `LC_MESSAGES` and `LANG` variables, and the system settings when they name no language. On a Czech system it means Czech, on any other English.
+
+The `L` key switches it at any time except while you type your name. The choice lasts until you quit.
+
+## Limitations
+
+- A game in progress is not saved, quitting ends it.
+- There is no multiplayer, you can only play against the computer.
+
+## Development
+
+```sh
+cargo run
+cargo test
+cargo clippy --all-targets
+```
+
+The `.vscode` folder has debugging (F5) and tasks for debug and release builds ready. They need the rust-analyzer and CodeLLDB extensions.
+
+The code is commented in Czech.
+
+| File | Contents |
+| --- | --- |
+| `src/main.rs` | start and the main loop |
+| `src/app.rs` | the course of the game in time, controls and hand history |
+| `src/game.rs` | rules: blinds, bets, side pots, splitting the winnings |
+| `src/eval.rs` | evaluation and description of poker hands |
+| `src/ai.rs` | opponents and their decisions |
+| `src/cards.rs` | cards and the deck |
+| `src/ui.rs` | drawing on the screen |
+| `src/lang.rs` | language detection and translation helpers |
