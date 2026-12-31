@@ -88,7 +88,7 @@ Když je soupeřů méně než pět, vylosují se pro každou novou hru znovu. B
 
 ### Ovládání
 
-Stejný přehled i s pořadím kombinací zobrazí přímo ve hře klávesa `H`.
+Stejný přehled i s pořadím kombinací zobrazí přímo ve hře klávesa `H`. Mezerník funguje jako `Enter`, jen ve jménu píše mezeru a odchod od stolu nepotvrdí.
 
 **U stolu**
 

@@ -568,6 +568,8 @@ impl App {
             return self.name_key(code);
         }
         let code = match code {
+            // Odchod od stolu se nesmí potvrdit omylem, tam platí jen Enter.
+            KeyCode::Char(' ') if !self.quitting => KeyCode::Enter,
             KeyCode::Char(c) => KeyCode::Char(c.to_ascii_lowercase()),
             c => c,
         };
@@ -913,6 +915,42 @@ mod tests {
         app.help = true;
         app.handle_key(KeyCode::Char('l'));
         assert!(app.help && app.lang == Lang::En);
+    }
+
+    #[test]
+    fn space_works_like_enter_except_in_dialogs() {
+        let space = KeyCode::Char(' ');
+        let mut app = App::new(1, Lang::Cs, Setup::default());
+        app.handle_key(space);
+        assert_eq!(app.screen, Screen::Name);
+        type_name(&mut app, "Jan N");
+        assert_eq!((app.screen, app.name.as_str()), (Screen::Name, "Jan N"));
+        app.handle_key(KeyCode::Enter);
+
+        // Potvrzení sázky.
+        while !app.human_turn() {
+            app.update(0.1);
+        }
+        app.handle_key(KeyCode::Char('r'));
+        assert!(app.raise.is_some());
+        app.handle_key(space);
+        assert!(app.raise.is_none() && app.game.players[HUMAN].bet > 0);
+
+        // Další hra a nová hra.
+        app.stage = Stage::HandOver;
+        app.handle_key(space);
+        assert_eq!(app.game.hand_no, 2);
+        app.screen = Screen::Over { place: 3 };
+        app.handle_key(space);
+        assert_eq!((app.screen, app.game.hand_no), (Screen::Table, 1));
+
+        // Odchod od stolu mezerník nepotvrdí, jen dialog zavře jako jiné klávesy.
+        app.handle_key(KeyCode::Char('q'));
+        app.handle_key(space);
+        assert!(!app.should_quit && !app.quitting);
+        app.handle_key(KeyCode::Char('q'));
+        app.handle_key(KeyCode::Enter);
+        assert!(app.should_quit);
     }
 
     #[test]

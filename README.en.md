@@ -88,7 +88,7 @@ With fewer than five opponents, they are drawn at random again for every new gam
 
 ### Controls
 
-The game shows the same overview, along with the ranking of poker hands, when you press `H`.
+The game shows the same overview, along with the ranking of poker hands, when you press `H`. The space bar works like `Enter`, except that it types a space in your name and does not confirm leaving the table.
 
 **At the table**
 
