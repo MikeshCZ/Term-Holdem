@@ -41,6 +41,7 @@ Kliknutím se obrázek zvětší.
 - kompletní pravidla no-limit včetně vedlejších potů, dělení potu a vracení nedorovnaných sázek
 - pět soupeřů, kteří se liší sázením, blafováním i hláškami a nikdy nevidí tvoje karty
 - animované karty a žetony
+- zvukové efekty, které jdou vypnout
 - volitelný odhad šance na výhru
 - průběh hry, který vypíše kombinace všech, kdo zůstali do konce, a vysokou kartu, když rozhodla
 - tři rychlosti hry
@@ -51,7 +52,8 @@ Kliknutím se obrázek zvětší.
 | Systém | Stav |
 | --- | --- |
 | macOS | podporovaný |
-| Linux, Windows | mělo by fungovat, zatím nevyzkoušené |
+| Linux | podporovaný |
+| Windows | mělo by fungovat bez zvuku, zatím nevyzkoušené |
 
 ## Instalace
 
@@ -103,7 +105,7 @@ Stejný přehled i s pořadím kombinací zobrazí přímo ve hře klávesa `H`.
 | Klávesa | Akce |
 | --- | --- |
 | `←` / `→` | o jeden velký blind míň / víc |
-| `↓` / `↑` | o pět velkých blindů míň / víc |
+| `↓` / `↑` | o dvacetinu tvých žetonů míň / víc |
 | `1`, `2`, `3` | polovina, tři čtvrtiny, celý pot |
 | `4`, `A` | all-in |
 | `Enter` / `Esc` | potvrdit / zrušit |
@@ -114,10 +116,15 @@ Stejný přehled i s pořadím kombinací zobrazí přímo ve hře klávesa `H`.
 | --- | --- |
 | `T` | zapnout nebo vypnout šanci na výhru |
 | `S` | rychlost hry: 1×, 2×, 4× |
+| `M` | zapnout nebo vypnout zvuk |
 | `L` | přepnout češtinu a angličtinu |
 | `H`, `?` | nápověda |
 | `Q` | konec, u stolu až po potvrzení |
 | `Ctrl+C` | konec bez dotazu |
+
+### Zvuk
+
+Zvuky přehrává systém: na macOS `afplay`, na Linuxu první dostupný z programů `paplay`, `pw-play` a `aplay`. Když žádný není, hra je potichu. Přes SSH je zvuk na začátku vypnutý, protože by hrál na vzdáleném počítači.
 
 ### Soupeři
 
@@ -162,5 +169,6 @@ Ve složce `.vscode` je připravené ladění (F5) a úlohy pro debug i release.
 | `src/ai.rs` | soupeři a jejich rozhodování |
 | `src/cards.rs` | karty a balíček |
 | `src/ui.rs` | kreslení na obrazovku |
+| `src/sound.rs` | zvukové efekty |
 | `src/lang.rs` | rozpoznání jazyka a pomůcky pro překlady |
 | `README.en.md` | anglická verze tohoto README |

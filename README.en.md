@@ -41,6 +41,7 @@ Click an image to enlarge it.
 - complete no-limit rules including side pots, split pots and uncalled bets
 - five opponents who differ in how they bet, bluff and talk, and who never see your cards
 - animated cards and chips
+- sound effects that can be turned off
 - an optional estimate of your chance to win
 - a hand history that lists the hands of everyone who stayed until the end, and the kicker when it decides
 - three game speeds
@@ -51,7 +52,8 @@ Click an image to enlarge it.
 | System | Status |
 | --- | --- |
 | macOS | supported |
-| Linux, Windows | should work, not tested yet |
+| Linux | supported |
+| Windows | should work without sound, not tested yet |
 
 ## Installation
 
@@ -103,7 +105,7 @@ The game shows the same overview, along with the ranking of poker hands, when yo
 | Key | Action |
 | --- | --- |
 | `←` / `→` | one big blind less / more |
-| `↓` / `↑` | five big blinds less / more |
+| `↓` / `↑` | a twentieth of your chips less / more |
 | `1`, `2`, `3` | half, three quarters, the whole pot |
 | `4`, `A` | all-in |
 | `Enter` / `Esc` | confirm / cancel |
@@ -114,10 +116,15 @@ The game shows the same overview, along with the ranking of poker hands, when yo
 | --- | --- |
 | `T` | chance to win on or off |
 | `S` | game speed: 1×, 2×, 4× |
+| `M` | sound on or off |
 | `L` | switch between English and Czech |
 | `H`, `?` | help |
 | `Q` | quit, asks first at the table |
 | `Ctrl+C` | quit without asking |
+
+### Sound
+
+The system plays the sounds: `afplay` on macOS, and the first available of `paplay`, `pw-play` and `aplay` on Linux. Without any of them the game is silent. Over SSH the sound starts turned off, because it would play on the remote computer.
 
 ### Opponents
 
@@ -164,4 +171,5 @@ The code is commented in Czech.
 | `src/ai.rs` | opponents and their decisions |
 | `src/cards.rs` | cards and the deck |
 | `src/ui.rs` | drawing on the screen |
+| `src/sound.rs` | sound effects |
 | `src/lang.rs` | language detection and translation helpers |

@@ -5,6 +5,7 @@ mod cards;
 mod eval;
 mod game;
 mod lang;
+mod sound;
 mod ui;
 
 use app::App;
@@ -42,11 +43,17 @@ fn run(
     setup: Setup,
 ) -> std::io::Result<()> {
     let mut app = App::new(rand::random(), lang, setup);
+    // Přes SSH by zvuk hrál na vzdáleném počítači, ne u hráče.
+    app.sound = std::env::var_os("SSH_CONNECTION").is_none();
+    let mut player = sound::Player::new();
     let mut last = Instant::now();
     while !app.should_quit {
         // Po uspání počítače nechceme přeskočit půl hry najednou.
         app.update(last.elapsed().as_secs_f64().min(0.1));
         last = Instant::now();
+        for sound in app.sounds.drain(..) {
+            player.play(sound);
+        }
         terminal.draw(|f| ui::draw(f, &app))?;
 
         while event::poll(FRAME.saturating_sub(last.elapsed()))? {

@@ -6,6 +6,7 @@ use crate::cards::Card;
 use crate::eval::{Shown, best_five};
 use crate::game::{Action, Game, Label, Legal, Street, Win};
 use crate::lang::{Lang, Text};
+use crate::sound::Sound;
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
 use ratatui::crossterm::event::KeyCode;
@@ -15,6 +16,10 @@ pub const HUMAN: usize = 0;
 pub const SEATS: usize = 6;
 /// Delší jméno by se nevešlo do rámečku hráče.
 pub const NAME_MAX: usize = 12;
+/// Kdy se na úvodní obrazovce začne otáčet první karta a po kolika sekundách další.
+pub const INTRO_START: f64 = 0.4;
+pub const INTRO_GAP: f64 = 0.15;
+pub const INTRO_CARDS: usize = 5;
 const DEFAULT_NAME: Text = ("Hráč", "Player");
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -143,6 +148,9 @@ pub struct App {
     pub winning_cards: Vec<Card>,
     pub biggest_win: u32,
     pub should_quit: bool,
+    pub sound: bool,
+    /// Zvuky, které čekají na přehrání.
+    pub sounds: Vec<Sound>,
     /// Jméno hráče tak, jak ho zadal (může být prázdné).
     pub name: String,
     tilt: [f32; SEATS],
@@ -184,6 +192,8 @@ impl App {
             winning_cards: Vec::new(),
             biggest_win: 0,
             should_quit: false,
+            sound: true,
+            sounds: Vec::new(),
             name: String::new(),
             tilt: [0.0; SEATS],
             next_at: 0.0,
@@ -207,6 +217,7 @@ impl App {
         fresh.time = self.time;
         fresh.speed = self.speed;
         fresh.hints = self.hints;
+        fresh.sound = self.sound;
         fresh.screen = Screen::Table;
         fresh.name = self.name.trim().to_string();
         if !fresh.name.is_empty() {
@@ -232,6 +243,25 @@ impl App {
         if self.log.len() > 200 {
             self.log.remove(0);
         }
+    }
+
+    fn play(&mut self, sound: Sound) {
+        if self.sound {
+            self.sounds.push(sound);
+        }
+    }
+
+    /// Zvuk karet, které se rozdávají po `gap` sekundách herního času.
+    fn play_cards(&mut self, count: usize, gap: f64) {
+        let gap_ms = (gap / self.pace() * 1000.0) as u32;
+        self.play(Sound::Cards { count: count as u32, gap_ms });
+    }
+
+    /// Kolikrát rychleji než skutečný čas hra běží.
+    fn pace(&self) -> f64 {
+        // Po složení už není na co čekat, zbytek hry běží rychleji.
+        let folded = !self.game.players[HUMAN].in_hand() && self.stage != Stage::HandOver;
+        self.speed as f64 * if folded { 2.0 } else { 1.0 }
     }
 
     fn banter(&mut self, seat: usize, mood: Mood, chance: f32) {
@@ -289,10 +319,16 @@ impl App {
             self.fly(Spot::Seat(i), Spot::Bet(i), Cargo::Chips(bet), 0.0, 0.35);
         }
         self.wait(Stage::Turn, delay + 0.4);
+        self.play_cards(order.len() * 2, 0.08);
     }
 
     pub fn update(&mut self, dt: f64) {
+        let before = self.time;
         self.time += dt;
+        if self.screen == Screen::Title && before < INTRO_START && self.time >= INTRO_START {
+            let gap_ms = (INTRO_GAP * 1000.0) as u32;
+            self.play(Sound::Cards { count: INTRO_CARDS as u32, gap_ms });
+        }
         for b in &mut self.bubbles {
             if b.is_some_and(|(_, until)| until < self.time) {
                 *b = None;
@@ -301,9 +337,7 @@ impl App {
         if self.screen != Screen::Table || self.help || self.quitting {
             return;
         }
-        // Po složení už není na co čekat, zbytek hry běží rychleji.
-        let folded = !self.game.players[HUMAN].in_hand() && self.stage != Stage::HandOver;
-        self.clock += dt * self.speed as f64 * if folded { 2.0 } else { 1.0 };
+        self.clock += dt * self.pace();
         let now = self.clock;
         self.flights.retain(|f| f.start + f.duration > now);
         if self.clock >= self.next_at {
@@ -341,6 +375,7 @@ impl App {
                 for k in 0..fresh {
                     self.board_at.push(self.clock + k as f64 * 0.18);
                 }
+                self.play_cards(fresh, 0.18);
                 let cards = self.game.board[self.game.board.len() - fresh..].to_vec();
                 self.say(None, Event::Street(self.game.street, cards));
                 let pause = if self.all_in_runout() { 1.6 } else { 0.8 };
@@ -424,6 +459,11 @@ impl App {
         self.game.settle();
         let wins = self.game.wins.clone();
         self.log_result(&wins);
+        if wins.iter().any(|w| w.player == HUMAN) {
+            self.play(Sound::Win);
+        } else if self.game.players[HUMAN].in_hand() {
+            self.play(Sound::Lose);
+        }
         for w in &wins {
             self.fly(Spot::Pot, Spot::Seat(w.player), Cargo::Chips(w.amount), 0.0, 0.6);
             self.banter(w.player, Mood::Win, 0.6);
@@ -460,6 +500,13 @@ impl App {
             self.fly(Spot::Seat(i), Spot::Bet(i), Cargo::Chips(paid), 0.0, 0.35);
         }
         self.say(Some(i), Event::Did(label));
+        self.play(match label {
+            Label::Fold => Sound::Fold,
+            Label::Check => Sound::Check,
+            Label::Call(_) => Sound::Call,
+            Label::Bet(_) | Label::Raise(_) => Sound::Raise,
+            Label::AllIn(_) => Sound::AllIn,
+        });
         match label {
             Label::Fold => self.banter(i, Mood::Fold, 0.15),
             Label::Bet(_) | Label::Raise(_) => self.banter(i, Mood::Raise, 0.3),
@@ -561,6 +608,7 @@ impl App {
                 }
             }
             KeyCode::Char('t') => self.hints = !self.hints,
+            KeyCode::Char('m') => self.sound = !self.sound,
             KeyCode::Enter if self.stage == Stage::HandOver => self.next_hand(),
             _ if !self.human_turn() => {}
             _ if self.raise.is_some() => self.raise_key(code),
@@ -581,6 +629,8 @@ impl App {
         let l = self.legal();
         let now = self.raise.unwrap_or(l.min_to);
         let bb = self.game.big_blind;
+        // Dvacetina hráčových žetonů, zaokrouhlená na celé velké blindy.
+        let leap = ((self.game.players[HUMAN].stack / 20 + bb / 2) / bb).max(1) * bb;
         let to = match code {
             KeyCode::Enter => return self.act(Action::RaiseTo(now)),
             KeyCode::Esc | KeyCode::Char('r') => {
@@ -589,8 +639,8 @@ impl App {
             }
             KeyCode::Right => now + bb,
             KeyCode::Left => now.saturating_sub(bb),
-            KeyCode::Up => now + bb * 5,
-            KeyCode::Down => now.saturating_sub(bb * 5),
+            KeyCode::Up => now + leap,
+            KeyCode::Down => now.saturating_sub(leap),
             KeyCode::Char('1') => self.pot_raise(0.5),
             KeyCode::Char('2') => self.pot_raise(0.75),
             KeyCode::Char('3') => self.pot_raise(1.0),
@@ -753,6 +803,52 @@ mod tests {
             assert!(header.contains(&format!(" {hand_no} ")), "{header}");
             assert!(header.contains(&format!(" {blinds} ")), "{header}");
         }
+    }
+
+    #[test]
+    fn vertical_arrows_move_by_a_twentieth_of_the_stack() {
+        for (chips, leap) in [(100_000, 5_000), (5_000, 260), (1_000, 60), (200, 20)] {
+            let mut app = App::new(1, Lang::Cs, Setup::default());
+            app.restart();
+            app.game.to_act = Some(HUMAN);
+            app.game.players[HUMAN].stack = chips;
+            app.raise = Some(app.legal().min_to);
+            let before = app.legal().min_to;
+            app.raise_key(KeyCode::Up);
+            assert_eq!(app.raise, Some(before + leap), "{chips}");
+            app.raise_key(KeyCode::Down);
+            assert_eq!(app.raise, Some(before), "{chips}");
+        }
+    }
+
+    #[test]
+    fn intro_cards_sound_once() {
+        let mut app = App::new(1, Lang::Cs, Setup::default());
+        app.update(0.3);
+        assert!(app.sounds.is_empty());
+        for _ in 0..50 {
+            app.update(0.1);
+        }
+        assert_eq!(app.sounds, [Sound::Cards { count: 5, gap_ms: 150 }]);
+    }
+
+    #[test]
+    fn sounds_follow_the_game() {
+        let mut app = App::new(1, Lang::Cs, Setup::default());
+        app.restart();
+        assert_eq!(app.sounds, [Sound::Cards { count: 12, gap_ms: 80 }]);
+        app.sounds.clear();
+        app.act(Action::Fold);
+        app.act(Action::CheckCall);
+        app.act(Action::RaiseTo(200));
+        app.act(Action::RaiseTo(u32::MAX));
+        assert_eq!(app.sounds, [Sound::Fold, Sound::Call, Sound::Raise, Sound::AllIn]);
+
+        // Vypnutý zvuk vydrží i do další hry.
+        app.sounds.clear();
+        app.handle_key(KeyCode::Char('m'));
+        app.restart();
+        assert!(!app.sound && app.sounds.is_empty());
     }
 
     #[test]

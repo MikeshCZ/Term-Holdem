@@ -2,7 +2,9 @@
 //! svislé rozlišení, a všechno ostatní se pokládá na něj.
 
 use crate::ai::CHARACTERS;
-use crate::app::{App, Cargo, HUMAN, NAME_MAX, SEATS, Screen, Spot, Stage};
+use crate::app::{
+    App, Cargo, HUMAN, INTRO_CARDS, INTRO_GAP, INTRO_START, NAME_MAX, SEATS, Screen, Spot, Stage,
+};
 use crate::cards::Card;
 use crate::game::{HANDS_PER_LEVEL, Label};
 use crate::lang::{Lang, Text};
@@ -514,8 +516,9 @@ fn draw_title(c: &mut Canvas, app: &App, w: i32, h: i32) {
     }
 
     // Královská postupka, která se po spuštění postupně otočí.
-    for k in 0..5 {
-        let t = ((app.time - 0.4 - k as f64 * 0.15) / 0.35).clamp(0.0, 1.0) as f32;
+    for k in 0..INTRO_CARDS as i32 {
+        let turn = app.time - INTRO_START - k as f64 * INTRO_GAP;
+        let t = (turn / 0.35).clamp(0.0, 1.0) as f32;
         let suit = crate::cards::Suit::Hearts;
         let face = (t > 0.5).then(|| Card::new(10 + k as u8, suit));
         draw_card(c, cx - 19 + k * 8, top + 8, Size::Large, face, (t * 2.0 - 1.0).abs(), 0.0);
@@ -614,7 +617,7 @@ fn draw_help(c: &mut Canvas, w: i32, h: i32) {
         (("Pár", "Pair"), "A♥ A♣ 8♠ 5♦ 2♣"),
         (("Vysoká karta", "High card"), "A♠ J♦ 8♣ 6♥ 3♠"),
     ];
-    const KEYS: [(&str, Text); 9] = [
+    const KEYS: [(&str, Text); 10] = [
         ("F", ("složit karty", "fold")),
         ("C", ("check / dorovnat", "check / call")),
         ("R", ("navýšit", "raise")),
@@ -623,6 +626,7 @@ fn draw_help(c: &mut Canvas, w: i32, h: i32) {
         ("1 2 3 4", ("½, ¾, celý pot, all-in", "½, ¾, full pot, all-in")),
         ("T", ("nápověda šancí", "win chance hint")),
         ("S", ("rychlost hry", "game speed")),
+        ("M", ("zvuk", "sound")),
         ("Q", ("konec", "quit")),
     ];
     let (bw, bh) = (76, 18);
@@ -1085,10 +1089,12 @@ fn draw_footer(c: &mut Canvas, app: &App, area: Rect) {
 
     let mut hx = 2;
     let tips = if app.hints { lang.tr("šance zap.", "odds on") } else { lang.tr("šance vyp.", "odds off") };
+    let sound = if app.sound { lang.tr("zvuk zap.", "sound on") } else { lang.tr("zvuk vyp.", "sound off") };
     for (k, what) in [
         ("H", lang.tr("nápověda", "help")),
         ("T", tips),
         ("S", lang.tr("rychlost", "speed")),
+        ("M", sound),
         ("L", lang.other().name()),
         ("Q", lang.tr("konec", "quit")),
     ] {
