@@ -1,4 +1,4 @@
-<a href="https://www.buymeacoffee.com/michalsara" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-red.png" alt="Buy Me A Coffee" style="height: 60px !important;width: 217px !important;" ></a>
+<a href="https://www.buymeacoffee.com/michalsara" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-red.png" alt="Buy Me A Coffee" width="217" height="60"></a>
 
 <p align="center">
   <img src="assets/logo.png" alt="Logo Term Hold'em" width="608">
@@ -179,4 +179,4 @@ Ve složce `.vscode` je připravené ladění (F5) a úlohy pro debug i release.
 
 - [Více o autorovi](https://www.michalsara.cz)
 
-## ☕ Pokud se vám tato repository líbí, můžete **[mi koupit kafe](https://www.buymeacoffee.com/michalsara)**. Díky!
+## ☕ Pokud se ti tento repozitář líbí, můžeš **[mi koupit kafe](https://www.buymeacoffee.com/michalsara)**. Díky!
