@@ -3,13 +3,15 @@
 
 use crate::ai::CHARACTERS;
 use crate::app::{
-    App, Cargo, HUMAN, INTRO_CARDS, INTRO_GAP, INTRO_START, NAME_MAX, SEATS, Screen, Spot, Stage,
+    App, Cargo, Click, HUMAN, INTRO_CARDS, INTRO_GAP, INTRO_START, NAME_MAX, SEATS, Screen, Spot,
+    Stage, Zone,
 };
 use crate::cards::Card;
 use crate::game::{HANDS_PER_LEVEL, Label};
 use crate::lang::{Lang, Text};
 use ratatui::Frame;
 use ratatui::buffer::Buffer;
+use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -84,6 +86,8 @@ fn seat_color(i: usize) -> Rgb {
 /// Tenká vrstva nad bufferem: souřadnice smí být i mimo obrazovku.
 struct Canvas<'a> {
     buf: &'a mut Buffer,
+    /// Kam jde na právě kreslené obrazovce kliknout.
+    zones: &'a mut Vec<Zone>,
     lang: Lang,
 }
 
@@ -156,6 +160,29 @@ impl Canvas<'_> {
     /// Popisek na barevném podkladu; vrací x za ním.
     fn pill(&mut self, x: i32, y: i32, s: &str, fg: Rgb, bg: Rgb) -> i32 {
         self.bold(x, y, &format!(" {s} "), fg, Some(bg))
+    }
+
+    /// Kliknutí na řádek `y` od `x` po `end` (už bez něj) udělá `click`.
+    fn clickable(&mut self, x: i32, end: i32, y: i32, click: Click) {
+        let area = Rect::new(x as u16, y as u16, (end - x) as u16, 1);
+        self.zones.push(Zone { area, click });
+    }
+
+    /// Klávesa s popiskem, na kterou jde i kliknout; vrací x za popiskem.
+    fn button(&mut self, x: i32, y: i32, key: &str, what: &str, bg: Rgb, ink: Rgb) -> i32 {
+        let end = self.pill(x, y, key, NIGHT, bg);
+        let end = self.text(end + 1, y, what, ink, None);
+        self.clickable(x, end, y, Click::Key(key_code(key)));
+        end
+    }
+}
+
+/// Klávesa podle toho, jak je napsaná na tlačítku.
+fn key_code(key: &str) -> KeyCode {
+    match key {
+        "Enter" => KeyCode::Enter,
+        "Esc" => KeyCode::Esc,
+        _ => KeyCode::Char(key.chars().next().expect("klávesa má název")),
     }
 }
 
@@ -359,10 +386,12 @@ impl Layout {
 
 // ---------------------------------------------------------------- obrazovky
 
-pub fn draw(frame: &mut Frame, app: &App) {
+/// Do `zones` zapíše, kam jde na nakreslené obrazovce kliknout.
+pub fn draw(frame: &mut Frame, app: &App, zones: &mut Vec<Zone>) {
     let area = frame.area();
     let lang = app.lang;
-    let mut canvas = Canvas { buf: frame.buffer_mut(), lang };
+    zones.clear();
+    let mut canvas = Canvas { buf: frame.buffer_mut(), zones, lang };
     let c = &mut canvas;
     let (w, h) = (area.width as i32, area.height as i32);
     c.fill(0, 0, w, h, NIGHT);
@@ -378,15 +407,18 @@ pub fn draw(frame: &mut Frame, app: &App) {
     }
     if app.help {
         draw_help(c, w, h);
+        // Zavře ji kliknutí kamkoliv.
+        c.zones.clear();
+        c.zones.push(Zone { area, click: Click::Key(KeyCode::Esc) });
     }
     if app.quitting {
+        // Na to, co je pod dialogem, kliknout nejde.
+        c.zones.clear();
         let (x, y) = (w / 2 - 19, h / 2 - 2);
         c.frame(x, y, 38, 5, GOLD, PANEL);
         c.centered(w / 2, y + 1, lang.tr("Opravdu odejít od stolu?", "Really leave the table?"), TEXT, None);
-        let nx = c.pill(x + 4, y + 3, "Enter", NIGHT, GOLD);
-        c.text(nx + 1, y + 3, lang.tr("odejít", "leave"), TEXT, None);
-        let nx = c.pill(x + 21, y + 3, "Esc", NIGHT, MUTED);
-        c.text(nx + 1, y + 3, lang.tr("zůstat", "stay"), TEXT, None);
+        c.button(x + 4, y + 3, "Enter", lang.tr("odejít", "leave"), GOLD, TEXT);
+        c.button(x + 21, y + 3, "Esc", lang.tr("zůstat", "stay"), MUTED, TEXT);
     }
 }
 
@@ -422,10 +454,8 @@ fn draw_name_prompt(c: &mut Canvas, app: &App, cx: i32, y: i32) {
     let count = format!("{used}/{max}");
     c.text(field + max + 4, y + 4, &count, if used == max { RED } else { MUTED }, None);
 
-    let nx = c.pill(x + 7, y + 6, "Enter", NIGHT, GOLD);
-    c.text(nx + 1, y + 6, lang.tr("hrát", "play"), TEXT, None);
-    let nx = c.pill(x + 27, y + 6, "Esc", NIGHT, MUTED);
-    c.text(nx + 1, y + 6, lang.tr("zpět", "back"), TEXT, None);
+    c.button(x + 7, y + 6, "Enter", lang.tr("hrát", "play"), GOLD, TEXT);
+    c.button(x + 27, y + 6, "Esc", lang.tr("zpět", "back"), MUTED, TEXT);
 }
 
 /// Název po znacích: šířka v pixelech a sedm řádků, jeden na bajt (bity zprava).
@@ -551,8 +581,10 @@ fn draw_keys(c: &mut Canvas, cx: i32, y: i32, main: Rgb, bg: Option<Rgb>, keys: 
     let mut x = cx - (width - 2) / 2;
     for (i, (k, what)) in keys.iter().enumerate() {
         let first = i == 0;
+        let start = x;
         x = c.pill(x, y, k, NIGHT, if first { main } else { MUTED });
         x = c.text(x, y, &format!(" {what}  "), if first { TEXT } else { MUTED }, bg);
+        c.clickable(start, x - 2, y, Click::Key(key_code(k)));
     }
 }
 
@@ -658,7 +690,7 @@ fn draw_help(c: &mut Canvas, w: i32, h: i32) {
         format!("Blinds go up every {HANDS_PER_LEVEL} hands. Whoever ends up with all the chips wins."),
     );
     c.text(x + 3, y + 15, &note, MUTED, None);
-    c.centered(x + bw / 2, y + bh - 1, lang.tr(" libovolná klávesa zavře ", " any key closes "), MUTED, None);
+    c.centered(x + bw / 2, y + bh - 1, lang.tr(" zavře libovolná klávesa nebo kliknutí ", " any key or click closes "), MUTED, None);
 }
 
 // ---------------------------------------------------------------- stůl
@@ -1032,6 +1064,8 @@ fn draw_log(c: &mut Canvas, app: &App, r: Rect) {
 
 // ---------------------------------------------------------------- ovládání
 
+const ARROWS: &str = "←→↑↓";
+
 fn draw_footer(c: &mut Canvas, app: &App, area: Rect) {
     let lang = c.lang;
     let (w, y) = (area.width as i32, area.height as i32 - 3);
@@ -1041,8 +1075,19 @@ fn draw_footer(c: &mut Canvas, app: &App, area: Rect) {
     let mut x = 2;
     let mut key = |c: &mut Canvas, k: &str, what: &str, bg: Rgb, on: bool| {
         let (fg, bg, ink) = if on { (NIGHT, bg, TEXT) } else { (PANEL, LINE, LINE) };
+        let start = x;
         x = c.pill(x, y + 1, k, fg, bg);
-        x = c.text(x + 1, y + 1, what, ink, None) + 2;
+        x = c.text(x + 1, y + 1, what, ink, None);
+        if k == ARROWS {
+            // Každá šipka je tlačítko sama pro sebe.
+            let codes = [KeyCode::Left, KeyCode::Right, KeyCode::Up, KeyCode::Down];
+            for (at, code) in (start + 1..).zip(codes) {
+                c.clickable(at, at + 1, y + 1, Click::Key(code));
+            }
+        } else if on {
+            c.clickable(start, x, y + 1, Click::Key(key_code(k)));
+        }
+        x += 2;
     };
 
     if app.stage == Stage::HandOver {
@@ -1054,7 +1099,7 @@ fn draw_footer(c: &mut Canvas, app: &App, area: Rect) {
         if let Some(to) = app.raise {
             draw_slider(c, app, y, to);
             key(c, "Enter", lang.tr("vsadit", "bet"), GOLD, true);
-            key(c, "←→↑↓", lang.tr("částka", "amount"), BLUE, true);
+            key(c, ARROWS, lang.tr("částka", "amount"), BLUE, true);
             key(c, "1", "½", VIOLET, true);
             key(c, "2", "¾", VIOLET, true);
             key(c, "3", "pot", VIOLET, true);
@@ -1102,8 +1147,11 @@ fn draw_footer(c: &mut Canvas, app: &App, area: Rect) {
         ("L", lang.other().name()),
         ("Q", lang.tr("konec", "quit")),
     ] {
+        let start = hx;
         hx = c.bold(hx, y + 2, k, MUTED, None);
-        hx = c.text(hx + 1, y + 2, what, mix(MUTED, PANEL, 0.35), None) + 3;
+        hx = c.text(hx + 1, y + 2, what, mix(MUTED, PANEL, 0.35), None);
+        c.clickable(start, hx, y + 2, Click::Key(key_code(k)));
+        hx += 3;
     }
 }
 
@@ -1118,9 +1166,17 @@ fn draw_slider(c: &mut Canvas, app: &App, y: i32, to: u32) {
     };
     let col = if all_in { RED } else { GOLD };
     c.bold(2, y, &title, col, None);
-    let (x0, width) = (24, 36);
-    let span = (l.max_to - l.min_to).max(1) as f32;
-    let knob = if all_in { width - 1 } else { ((to - l.min_to) as f32 / span * (width - 1) as f32) as i32 };
+    let (x0, width) = (26, 32);
+    let minus = c.pill(x0 - 4, y, "−", NIGHT, BLUE);
+    c.clickable(x0 - 4, minus, y, Click::Key(KeyCode::Left));
+    let plus = c.pill(x0 + width + 1, y, "+", NIGHT, BLUE);
+    c.clickable(x0 + width + 1, plus, y, Click::Key(KeyCode::Right));
+
+    let (span, last) = ((l.max_to - l.min_to) as f32, width - 1);
+    // Na konec posuvníku patří jen all-in.
+    let place = (to - l.min_to) as f32 / span.max(1.0) * last as f32;
+    let knob = if all_in { last } else { (place.round() as i32).min(last - 1) };
+    let bb = app.game.big_blind;
     for k in 0..width {
         let (ch, fg) = match k {
             _ if k == knob => ('●', TEXT),
@@ -1128,8 +1184,16 @@ fn draw_slider(c: &mut Canvas, app: &App, y: i32, to: u32) {
             _ => ('─', LINE),
         };
         c.put(x0 + k, y, ch, fg, None);
+        // Kliknutí vybírá násobky velkého blindu, na krajích nejmenší sázku a all-in.
+        let amount = l.min_to + (span * k as f32 / last as f32) as u32;
+        let amount = match k {
+            0 => l.min_to,
+            _ if k == last => l.max_to,
+            _ => ((amount + bb / 2) / bb * bb).clamp(l.min_to, l.max_to),
+        };
+        c.clickable(x0 + k, x0 + k + 1, y, Click::Raise(amount));
     }
-    c.text(x0 + width + 2, y, &format!("max {}", lang.money(l.max_to)), MUTED, None);
+    c.text(plus + 1, y, &format!("max {}", lang.money(l.max_to)), MUTED, None);
 }
 
 fn draw_hint(c: &mut Canvas, app: &App, x: i32, y: i32) {

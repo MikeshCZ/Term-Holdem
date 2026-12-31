@@ -9,7 +9,8 @@ use crate::lang::{Lang, Text};
 use crate::sound::Sound;
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
-use ratatui::crossterm::event::KeyCode;
+use ratatui::crossterm::event::{KeyCode, MouseButton, MouseEvent, MouseEventKind};
+use ratatui::layout::{Position, Rect};
 use ratatui::text::Span;
 
 pub const HUMAN: usize = 0;
@@ -55,6 +56,22 @@ pub enum Spot {
 pub enum Cargo {
     Card,
     Chips(u32),
+}
+
+/// Co udělá kliknutí.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Click {
+    /// Totéž co stisk klávesy.
+    Key(KeyCode),
+    /// Nastaví částku navýšení (místo na posuvníku).
+    Raise(u32),
+}
+
+/// Místo na obrazovce, na které jde kliknout. Vzniká při kreslení.
+#[derive(Clone, Copy, Debug)]
+pub struct Zone {
+    pub area: Rect,
+    pub click: Click,
 }
 
 /// Karta nebo žetony letící po stole.
@@ -600,6 +617,24 @@ impl App {
         }
     }
 
+    /// `zones` jsou místa z naposledy nakreslené obrazovky, tedy z té, kterou hráč vidí.
+    pub fn handle_mouse(&mut self, mouse: MouseEvent, zones: &[Zone]) {
+        let at = Position::new(mouse.column, mouse.row);
+        let Some(zone) = zones.iter().find(|z| z.area.contains(at)) else { return };
+        match (mouse.kind, zone.click) {
+            (MouseEventKind::Down(MouseButton::Left), Click::Key(code)) => self.handle_key(code),
+            // Posuvník jde i táhnout.
+            (
+                MouseEventKind::Down(MouseButton::Left) | MouseEventKind::Drag(MouseButton::Left),
+                Click::Raise(to),
+            ) if self.raise.is_some() && self.human_turn() => {
+                let l = self.legal();
+                self.raise = Some(to.clamp(l.min_to, l.max_to));
+            }
+            _ => {}
+        }
+    }
+
     fn table_key(&mut self, code: KeyCode) {
         match code {
             KeyCode::Char('s') => {
@@ -676,7 +711,7 @@ mod tests {
             let mut rng = StdRng::seed_from_u64(seed);
             app.handle_key(KeyCode::Enter);
             type_name(&mut app, "WWWWWWWWWWWWWWWWWWWW");
-            term.draw(|f| ui::draw(f, &app)).unwrap();
+            term.draw(|f| ui::draw(f, &app, &mut Vec::new())).unwrap();
             app.handle_key(KeyCode::Enter);
             let keys = [
                 KeyCode::Char('c'),
@@ -702,7 +737,7 @@ mod tests {
                     app.handle_key(keys[rng.random_range(0..keys.len())]);
                 }
                 if frames % 7 == 0 {
-                    term.draw(|f| ui::draw(f, &app)).unwrap();
+                    term.draw(|f| ui::draw(f, &app, &mut Vec::new())).unwrap();
                     if app.lang == Lang::En {
                         // Jediné české slovo v angličtině je nabídka češtiny.
                         let cells = term.backend().buffer().content();
@@ -714,7 +749,7 @@ mod tests {
                 let chips: u32 = app.game.players.iter().map(|p| p.stack + p.bet).sum();
                 assert_eq!(chips + app.game.pot, (setup.opponents + 1) * setup.chips);
             }
-            term.draw(|f| ui::draw(f, &app)).unwrap();
+            term.draw(|f| ui::draw(f, &app, &mut Vec::new())).unwrap();
         }
     }
 
@@ -798,7 +833,7 @@ mod tests {
             app.game.hand_no = hand_no - 1;
             app.start_hand();
             let mut term = Terminal::new(TestBackend::new(80, 24)).unwrap();
-            term.draw(|f| ui::draw(f, &app)).unwrap();
+            term.draw(|f| ui::draw(f, &app, &mut Vec::new())).unwrap();
             let cells = &term.backend().buffer().content()[..80];
             let header: String = cells.iter().map(|c| c.symbol()).collect();
             assert!(header.contains("TERM HOLD'EM  "), "{header}");
@@ -860,7 +895,7 @@ mod tests {
         let name = app.game.players[3].name.clone();
         let mut term = Terminal::new(TestBackend::new(100, 30)).unwrap();
         let mut visible = |app: &App| {
-            term.draw(|f| ui::draw(f, app)).unwrap();
+            term.draw(|f| ui::draw(f, app, &mut Vec::new())).unwrap();
             let cells = term.backend().buffer().content();
             cells.iter().map(|c| c.symbol()).collect::<String>().contains(&name)
         };
@@ -963,5 +998,181 @@ mod tests {
         app.screen = Screen::Over { place: 3 };
         app.handle_key(KeyCode::Enter);
         assert_eq!(app.game.players[HUMAN].name, "Jana");
+    }
+
+    /// Obrazovka, na kterou jde klikat podle toho, co je na ní napsané.
+    struct Clicker {
+        term: Terminal<TestBackend>,
+        zones: Vec<Zone>,
+    }
+
+    impl Clicker {
+        fn new(w: u16, h: u16) -> Self {
+            Clicker { term: Terminal::new(TestBackend::new(w, h)).unwrap(), zones: Vec::new() }
+        }
+
+        fn draw(&mut self, app: &App) {
+            self.term.draw(|f| ui::draw(f, app, &mut self.zones)).unwrap();
+        }
+
+        /// Kde na obrazovce začíná daný text.
+        fn find(&self, text: &str) -> (u16, u16) {
+            let buf = self.term.backend().buffer();
+            let width = buf.area.width as usize;
+            for (y, row) in buf.content().chunks(width).enumerate() {
+                let line: String = row.iter().map(|c| c.symbol()).collect();
+                if let Some(at) = line.find(text) {
+                    return (line[..at].chars().count() as u16, y as u16);
+                }
+            }
+            panic!("na obrazovce chybí {text:?}");
+        }
+
+        fn send(&self, app: &mut App, kind: MouseEventKind, (column, row): (u16, u16)) {
+            let modifiers = ratatui::crossterm::event::KeyModifiers::NONE;
+            app.handle_mouse(MouseEvent { kind, column, row, modifiers }, &self.zones);
+        }
+
+        fn click(&mut self, app: &mut App, text: &str) {
+            self.draw(app);
+            let at = self.find(text);
+            self.send(app, MouseEventKind::Down(MouseButton::Left), at);
+        }
+    }
+
+    fn wait_for_turn(app: &mut App) {
+        while !app.human_turn() {
+            assert_ne!(app.stage, Stage::HandOver);
+            app.update(0.1);
+        }
+    }
+
+    #[test]
+    fn whole_game_can_be_clicked() {
+        let mut app = App::new(1, Lang::Cs, Setup::default());
+        let mut m = Clicker::new(80, 24);
+        m.click(&mut app, "English");
+        assert_eq!(app.lang, Lang::En);
+        m.click(&mut app, "čeština");
+        m.click(&mut app, "usednout ke stolu");
+        assert_eq!(app.screen, Screen::Name);
+        m.click(&mut app, "zpět");
+        assert_eq!(app.screen, Screen::Title);
+        m.click(&mut app, "Enter");
+        m.click(&mut app, "hrát");
+        assert_eq!(app.screen, Screen::Table);
+        assert_eq!(app.game.players[HUMAN].name, "Hráč");
+
+        // Nápovědu zavře kliknutí kamkoliv, i na tlačítko pod ní.
+        m.click(&mut app, "nápověda");
+        assert!(app.help);
+        m.click(&mut app, "rychlost");
+        assert!(!app.help && app.speed == 1);
+        m.click(&mut app, "rychlost");
+        assert_eq!(app.speed, 2);
+
+        wait_for_turn(&mut app);
+        m.click(&mut app, "navýšit");
+        let l = app.legal();
+        let bb = app.game.big_blind;
+        assert_eq!(app.raise, Some(l.min_to));
+        m.click(&mut app, " + ");
+        m.click(&mut app, "→");
+        assert_eq!(app.raise, Some(l.min_to + 2 * bb));
+        m.click(&mut app, " − ");
+        assert_eq!(app.raise, Some(l.min_to + bb));
+        m.click(&mut app, "zpět");
+        assert_eq!(app.raise, None);
+
+        // All-in chce i myší potvrzení.
+        m.click(&mut app, "all-in");
+        assert_eq!(app.raise, Some(l.max_to));
+        assert!(app.human_turn());
+        m.click(&mut app, "½");
+        assert_eq!(app.raise, Some(app.pot_raise(0.5)));
+        m.click(&mut app, "vsadit");
+        assert!(app.raise.is_none() && app.game.players[HUMAN].bet > 0);
+
+        app.stage = Stage::HandOver;
+        m.click(&mut app, "další hra");
+        assert_eq!(app.game.hand_no, 2);
+
+        m.click(&mut app, "konec");
+        assert!(app.quitting);
+        // Pod dialogem nic nereaguje.
+        m.click(&mut app, "rychlost");
+        assert!(app.quitting && app.speed == 2);
+        m.click(&mut app, "zůstat");
+        assert!(!app.quitting);
+        m.click(&mut app, "konec");
+        m.click(&mut app, "odejít  ");
+        assert!(app.should_quit);
+
+        app.screen = Screen::Over { place: 3 };
+        app.quitting = false;
+        m.click(&mut app, "nová hra");
+        assert_eq!((app.screen, app.game.hand_no), (Screen::Table, 1));
+    }
+
+    #[test]
+    fn slider_follows_the_mouse() {
+        let mut app = App::new(1, Lang::Cs, Setup { chips: 100_000, opponents: 5 });
+        app.restart();
+        wait_for_turn(&mut app);
+        app.handle_key(KeyCode::Char('r'));
+        let l = app.legal();
+        let mut m = Clicker::new(80, 24);
+        m.draw(&app);
+        let slider: Vec<Zone> =
+            m.zones.iter().filter(|z| matches!(z.click, Click::Raise(_))).copied().collect();
+        let mut last = 0;
+        for zone in &slider {
+            // Puntík skočí přesně pod kurzor a částka přitom roste.
+            let at = (zone.area.x, zone.area.y);
+            m.send(&mut app, MouseEventKind::Drag(MouseButton::Left), at);
+            m.draw(&app);
+            assert_eq!(m.term.backend().buffer()[at].symbol(), "●");
+            let to = app.raise.unwrap();
+            let edge = to == l.min_to || to == l.max_to;
+            assert!(to > last && (edge || to.is_multiple_of(app.game.big_blind)), "{to}");
+            last = to;
+        }
+        assert_eq!(last, l.max_to);
+
+        // Pohyb bez tlačítka ani pravé tlačítko nic nedělají.
+        let start = (slider[0].area.x, slider[0].area.y);
+        m.send(&mut app, MouseEventKind::Moved, start);
+        m.send(&mut app, MouseEventKind::Down(MouseButton::Right), start);
+        assert_eq!(app.raise, Some(l.max_to));
+        // Po zrušení navýšení už zastaralý posuvník sázku neotevře.
+        app.handle_key(KeyCode::Esc);
+        m.send(&mut app, MouseEventKind::Down(MouseButton::Left), start);
+        assert_eq!(app.raise, None);
+    }
+
+    #[test]
+    fn click_zones_fit_and_do_not_overlap() {
+        for lang in [Lang::Cs, Lang::En] {
+            let mut app = App::new(1, lang, Setup { chips: 100_000, opponents: 5 });
+            app.restart();
+            wait_for_turn(&mut app);
+            app.game.players[HUMAN].stack = 600_000;
+            for raise in [None, Some(app.legal().max_to - 1), Some(app.legal().max_to)] {
+                app.raise = raise;
+                let mut m = Clicker::new(80, 24);
+                m.draw(&app);
+                for (i, a) in m.zones.iter().enumerate() {
+                    assert!(a.area.right() <= 80 && a.area.bottom() <= 24, "{a:?}");
+                    for b in &m.zones[i + 1..] {
+                        assert!(!a.area.intersects(b.area), "{a:?} {b:?}");
+                    }
+                }
+                if raise.is_some() {
+                    // Částka vlevo ani maximum vpravo nesmí zmizet pod tlačítky.
+                    m.find(&app.lang.money(app.raise.unwrap()));
+                    m.find(&format!("max {}", app.lang.money(app.legal().max_to)));
+                }
+            }
+        }
     }
 }

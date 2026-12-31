@@ -92,6 +92,8 @@ With fewer than five opponents, they are drawn at random again for every new gam
 
 The game shows the same overview, along with the ranking of poker hands, when you press `H`. The space bar works like `Enter`, except that it types a space in your name and does not confirm leaving the table.
 
+The whole game can be played with a mouse too. You can click all the buttons and the menu below them, and set the amount with the `−` and `+` buttons or by clicking and dragging on the slider. Only the name needs a keyboard, without one you sit down as Player. To select text in the window, hold `Shift` while dragging, or `Option` or `Fn` in some terminals. In tmux, the mouse has to be turned on (`set -g mouse on`).
+
 **At the table**
 
 | Key | Action |

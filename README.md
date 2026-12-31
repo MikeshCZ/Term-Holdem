@@ -92,6 +92,8 @@ Když je soupeřů méně než pět, vylosují se pro každou novou hru znovu. B
 
 Stejný přehled i s pořadím kombinací zobrazí přímo ve hře klávesa `H`. Mezerník funguje jako `Enter`, jen ve jménu píše mezeru a odchod od stolu nepotvrdí.
 
+Celá hra jde ovládat i myší. Klikat se dá na všechna tlačítka i na nabídku pod nimi, částka se nastavuje tlačítky `−` a `+` nebo kliknutím a tažením na posuvníku. Jméno se zadává jen klávesnicí, bez něj budeš u stolu jako Hráč. Text v okně půjde označit, když při tažení podržíš `Shift`, v některých terminálech `Option` nebo `Fn`. V tmuxu musí být myš zapnutá (`set -g mouse on`).
+
 **U stolu**
 
 | Klávesa | Akce |
