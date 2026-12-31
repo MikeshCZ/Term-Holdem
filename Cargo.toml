@@ -1,0 +1,13 @@
+[package]
+name = "term-holdem"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+rand = "0.10"
+ratatui = "0.30"
+sys-locale = "0.3"
+
+# AI počítá Monte Carlo simulace, bez optimalizací by v debug buildu drhla.
+[profile.dev]
+opt-level = 2
