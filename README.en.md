@@ -59,6 +59,21 @@ Click an image to enlarge it.
 
 ## Installation
 
+### Homebrew (recommended)
+
+On macOS and Linux (both x86_64 and ARM), the easiest way to install the game is with [Homebrew](https://brew.sh) from [its own tap](https://github.com/MikeshCZ/homebrew-tap):
+
+```sh
+brew tap MikeshCZ/tap
+brew install term-holdem
+```
+
+If Homebrew refuses to install from an untrusted tap, allow it with `brew trust MikeshCZ/tap` and repeat the installation.
+
+To install a new version, run `brew update` and `brew upgrade term-holdem`. Linux needs glibc 2.34 or newer.
+
+### From source
+
 You need [Rust](https://www.rust-lang.org/tools/install) 1.89 or newer. In the project folder, run:
 
 ```sh

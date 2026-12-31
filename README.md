@@ -59,6 +59,21 @@ Kliknutím se obrázek zvětší.
 
 ## Instalace
 
+### Homebrew (doporučeno)
+
+Na macOS i Linuxu (x86_64 i ARM) nainstaluješ hru přes [Homebrew](https://brew.sh) z [vlastního tapu](https://github.com/MikeshCZ/homebrew-tap):
+
+```sh
+brew tap MikeshCZ/tap
+brew install term-holdem
+```
+
+Když Homebrew odmítne instalovat z neověřeného tapu, povol ho příkazem `brew trust MikeshCZ/tap` a instalaci zopakuj.
+
+Novou verzi nainstaluješ přes `brew update` a `brew upgrade term-holdem`. Na Linuxu je potřeba glibc 2.34 nebo novější.
+
+### Ze zdrojového kódu
+
 Potřebuješ [Rust](https://www.rust-lang.org/tools/install) 1.89 nebo novější. V adresáři projektu spusť:
 
 ```sh
