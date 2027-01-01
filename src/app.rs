@@ -637,7 +637,7 @@ impl App {
 
     fn table_key(&mut self, code: KeyCode) {
         match code {
-            KeyCode::Char('s') => {
+            KeyCode::Char('p') => {
                 self.speed = match self.speed {
                     1 => 2,
                     2 => 4,
@@ -655,7 +655,7 @@ impl App {
                 self.raise = Some(self.legal().min_to);
             }
             // All-in jen předvyplní částku, potvrzuje se Enterem.
-            KeyCode::Char('a') if self.legal().can_raise => {
+            KeyCode::Char('i') if self.legal().can_raise => {
                 self.raise = Some(self.legal().max_to);
             }
             _ => {}
@@ -674,14 +674,14 @@ impl App {
                 self.raise = None;
                 return;
             }
-            KeyCode::Right => now + bb,
-            KeyCode::Left => now.saturating_sub(bb),
-            KeyCode::Up => now + leap,
-            KeyCode::Down => now.saturating_sub(leap),
+            KeyCode::Right | KeyCode::Char('d') => now + bb,
+            KeyCode::Left | KeyCode::Char('a') => now.saturating_sub(bb),
+            KeyCode::Up | KeyCode::Char('w') => now + leap,
+            KeyCode::Down | KeyCode::Char('s') => now.saturating_sub(leap),
             KeyCode::Char('1') => self.pot_raise(0.5),
             KeyCode::Char('2') => self.pot_raise(0.75),
             KeyCode::Char('3') => self.pot_raise(1.0),
-            KeyCode::Char('4') | KeyCode::Char('a') => l.max_to,
+            KeyCode::Char('4') | KeyCode::Char('i') => l.max_to,
             _ => now,
         };
         self.raise = Some(to.clamp(l.min_to, l.max_to));
@@ -721,7 +721,7 @@ mod tests {
                 KeyCode::Char('r'),
                 KeyCode::Up,
                 KeyCode::Char('3'),
-                KeyCode::Char('a'),
+                KeyCode::Char('i'),
                 KeyCode::Esc,
                 KeyCode::Char('t'),
                 KeyCode::Char('h'),
@@ -856,6 +856,43 @@ mod tests {
             app.raise_key(KeyCode::Down);
             assert_eq!(app.raise, Some(before), "{chips}");
         }
+    }
+
+    #[test]
+    fn wasd_works_like_arrows() {
+        let mut app = App::new(1, Lang::Cs, Setup { chips: 100_000, opponents: 5 });
+        app.restart();
+        wait_for_turn(&mut app);
+        // Mimo výběr částky WASD nic nedělá, hlavně nemění rychlost ani nesází.
+        for c in ['w', 'a', 's', 'd'] {
+            app.handle_key(KeyCode::Char(c));
+            assert!(app.human_turn() && app.raise.is_none() && app.speed == 1, "{c}");
+        }
+        app.handle_key(KeyCode::Char('r'));
+        let start = app.legal().min_to + 20_000;
+        for (c, arrow) in [
+            ('w', KeyCode::Up),
+            ('a', KeyCode::Left),
+            ('s', KeyCode::Down),
+            ('D', KeyCode::Right),
+        ] {
+            app.raise = Some(start);
+            app.handle_key(arrow);
+            let expected = app.raise;
+            assert_ne!(expected, Some(start), "{c}");
+            app.raise = Some(start);
+            app.handle_key(KeyCode::Char(c));
+            assert_eq!(app.raise, expected, "{c}");
+        }
+
+        // All-in a rychlost se přestěhovaly na I a P.
+        app.handle_key(KeyCode::Char('i'));
+        assert_eq!(app.raise, Some(app.legal().max_to));
+        app.handle_key(KeyCode::Esc);
+        app.handle_key(KeyCode::Char('i'));
+        assert_eq!(app.raise, Some(app.legal().max_to));
+        app.handle_key(KeyCode::Char('p'));
+        assert_eq!(app.speed, 2);
     }
 
     #[test]

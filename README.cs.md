@@ -116,17 +116,17 @@ Celá hra jde ovládat i myší. Klikat se dá na všechna tlačítka i na nabí
 | `F` | složit |
 | `C` | check nebo dorovnat |
 | `R` | vsadit nebo navýšit, pak se vybírá částka |
-| `A` | all-in, potvrzuje se klávesou `Enter` |
+| `I` | all-in, potvrzuje se klávesou `Enter` |
 | `Enter` | další hra |
 
 **Výběr částky**
 
 | Klávesa | Akce |
 | --- | --- |
-| `←` / `→` | o jeden velký blind míň / víc |
-| `↓` / `↑` | o dvacetinu tvých žetonů míň / víc |
+| `←` / `→` nebo `A` / `D` | o jeden velký blind míň / víc |
+| `↓` / `↑` nebo `S` / `W` | o dvacetinu tvých žetonů míň / víc |
 | `1`, `2`, `3` | polovina, tři čtvrtiny, celý pot |
-| `4`, `A` | all-in |
+| `4`, `I` | all-in |
 | `Enter` / `Esc` | potvrdit / zrušit |
 
 **Ostatní**
@@ -134,7 +134,7 @@ Celá hra jde ovládat i myší. Klikat se dá na všechna tlačítka i na nabí
 | Klávesa | Akce |
 | --- | --- |
 | `T` | zapnout nebo vypnout šanci na výhru |
-| `S` | rychlost hry: 1×, 2×, 4× |
+| `P` | rychlost hry: 1×, 2×, 4× |
 | `M` | zapnout nebo vypnout zvuk |
 | `L` | přepnout češtinu a angličtinu |
 | `H`, `?` | nápověda |

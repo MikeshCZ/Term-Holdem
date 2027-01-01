@@ -116,17 +116,17 @@ The whole game can be played with a mouse too. You can click all the buttons and
 | `F` | fold |
 | `C` | check or call |
 | `R` | bet or raise, then pick the amount |
-| `A` | all-in, `Enter` confirms it |
+| `I` | all-in, `Enter` confirms it |
 | `Enter` | next hand |
 
 **Choosing the amount**
 
 | Key | Action |
 | --- | --- |
-| `←` / `→` | one big blind less / more |
-| `↓` / `↑` | a twentieth of your chips less / more |
+| `←` / `→` or `A` / `D` | one big blind less / more |
+| `↓` / `↑` or `S` / `W` | a twentieth of your chips less / more |
 | `1`, `2`, `3` | half, three quarters, the whole pot |
-| `4`, `A` | all-in |
+| `4`, `I` | all-in |
 | `Enter` / `Esc` | confirm / cancel |
 
 **Other**
@@ -134,7 +134,7 @@ The whole game can be played with a mouse too. You can click all the buttons and
 | Key | Action |
 | --- | --- |
 | `T` | chance to win on or off |
-| `S` | game speed: 1×, 2×, 4× |
+| `P` | game speed: 1×, 2×, 4× |
 | `M` | sound on or off |
 | `L` | switch between English and Czech |
 | `H`, `?` | help |

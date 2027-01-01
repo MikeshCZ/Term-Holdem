@@ -657,11 +657,11 @@ fn draw_help(c: &mut Canvas, w: i32, h: i32) {
         ("F", ("složit karty", "fold")),
         ("C", ("check / dorovnat", "check / call")),
         ("R", ("navýšit", "raise")),
-        ("A", ("all-in", "all-in")),
-        ("← → ↑ ↓", ("částka navýšení", "raise amount")),
+        ("I", ("all-in", "all-in")),
+        ("← → ↑ ↓", ("částka navýšení, i WASD", "raise amount, or WASD")),
         ("1 2 3 4", ("½, ¾, celý pot, all-in", "½, ¾, full pot, all-in")),
         ("T", ("nápověda šancí", "win chance hint")),
-        ("S", ("rychlost hry", "game speed")),
+        ("P", ("rychlost hry", "game speed")),
         ("M", ("zvuk", "sound")),
         ("Q", ("konec", "quit")),
     ];
@@ -1119,7 +1119,7 @@ fn draw_footer(c: &mut Canvas, app: &App, area: Rect) {
             key(c, "F", lang.tr("složit", "fold"), RED, call > 0);
             key(c, "C", &call_text, GREEN, true);
             key(c, "R", raise_text, GOLD, legal.can_raise);
-            key(c, "A", "all-in", VIOLET, legal.can_raise);
+            key(c, "I", "all-in", VIOLET, legal.can_raise);
             c.bold(2, y, lang.tr("Jsi na tahu", "Your turn"), mix(MUTED, GOLD, pulse(app.time, 5.0)), None);
             if app.hints {
                 draw_hint(c, app, 15, y);
@@ -1142,7 +1142,7 @@ fn draw_footer(c: &mut Canvas, app: &App, area: Rect) {
     for (k, what) in [
         ("H", lang.tr("nápověda", "help")),
         ("T", tips),
-        ("S", lang.tr("rychlost", "speed")),
+        ("P", lang.tr("rychlost", "speed")),
         ("M", sound),
         ("L", lang.other().name()),
         ("Q", lang.tr("konec", "quit")),
