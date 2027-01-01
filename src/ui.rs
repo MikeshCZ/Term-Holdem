@@ -42,8 +42,10 @@ static TRUECOLOR: AtomicBool = AtomicBool::new(true);
 
 /// Terminály bez 24bitových barev dostanou nejbližší odstíny z palety 256.
 pub fn detect_colors() {
-    let ok = std::env::var("COLORTERM").is_ok_and(|v| v == "truecolor" || v == "24bit");
-    TRUECOLOR.store(ok, Ordering::Relaxed);
+    let declared = std::env::var("COLORTERM").is_ok_and(|v| v == "truecolor" || v == "24bit");
+    // Windows Terminal je umí, ale COLORTERM nenastavuje.
+    let windows_terminal = std::env::var_os("WT_SESSION").is_some();
+    TRUECOLOR.store(declared || windows_terminal, Ordering::Relaxed);
 }
 
 fn color((r, g, b): Rgb) -> Color {

@@ -25,16 +25,25 @@ jobs:
           - { name: linux-arm64, os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu }
           - { name: macos-arm64, os: macos-15, target: aarch64-apple-darwin }
           - { name: macos-x86_64, os: macos-15-intel, target: x86_64-apple-darwin }
+          - { name: windows-x86_64, os: windows-2025, target: x86_64-pc-windows-msvc }
+          - { name: windows-arm64, os: windows-11-arm, target: aarch64-pc-windows-msvc }
     env:
       TARGET: ${{ matrix.target }}
       NAME: ${{ matrix.name }}
+      # Běhové knihovny C přímo v programu, jinak by na Windows chtěl nainstalovaný Visual C++ Redistributable.
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+      CARGO_TARGET_AARCH64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+    defaults:
+      run:
+        # I na Windows, kde je jinak výchozí PowerShell.
+        shell: bash
     steps:
       - uses: actions/checkout@v7
 
       - name: Zkontrolovat, že označení odpovídá verzi v Cargo.toml
         if: github.ref_type == 'tag'
         run: |
-          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
+          version=$(sed -n 's/^version = "\([^"]*\)".*/\1/p' Cargo.toml | head -n 1)
           if [ "$GITHUB_REF_NAME" != "v$version" ]; then
             echo "::error::Označení $GITHUB_REF_NAME neodpovídá verzi $version v Cargo.toml"
             exit 1
@@ -56,13 +65,20 @@ jobs:
           version=${GITHUB_REF_NAME//\//-}
           folder="term-holdem-$version-$NAME"
           mkdir "$folder"
-          cp "target/$TARGET/release/term-holdem" LICENSE README.md README.cs.md "$folder"
-          tar -czf "$folder.tar.gz" "$folder"
+          if [ "$RUNNER_OS" = Windows ]; then
+            cp "target/$TARGET/release/term-holdem.exe" LICENSE README.md README.cs.md "$folder"
+            7z a "$folder.zip" "$folder"
+          else
+            cp "target/$TARGET/release/term-holdem" LICENSE README.md README.cs.md "$folder"
+            tar -czf "$folder.tar.gz" "$folder"
+          fi
 
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.name }}
-          path: term-holdem-*.tar.gz
+          path: |
+            term-holdem-*.tar.gz
+            term-holdem-*.zip
           if-no-files-found: error
 
   release:
@@ -84,6 +100,6 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           cd archivy
-          sha256sum term-holdem-*.tar.gz > SHA256SUMS
+          sha256sum term-holdem-*.tar.gz term-holdem-*.zip > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "Term Hold'em ${GITHUB_REF_NAME#v}" --generate-notes \
-            term-holdem-*.tar.gz SHA256SUMS
+            term-holdem-*.tar.gz term-holdem-*.zip SHA256SUMS

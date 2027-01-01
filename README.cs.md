@@ -55,11 +55,11 @@ Kliknutím se obrázek zvětší.
 | --- | --- |
 | macOS | podporovaný |
 | Linux | podporovaný |
-| Windows | mělo by fungovat bez zvuku, zatím nevyzkoušené |
+| Windows | podporovaný |
 
 ## Instalace
 
-### Homebrew (doporučeno)
+### Homebrew (doporučeno pro macOS a Linux)
 
 Na macOS i Linuxu (x86_64 i ARM) nainstaluješ hru přes [Homebrew](https://brew.sh) z [vlastního tapu](https://github.com/MikeshCZ/homebrew-tap):
 
@@ -71,6 +71,21 @@ brew install term-holdem
 Když Homebrew odmítne instalovat z neověřeného tapu, povol ho příkazem `brew trust MikeshCZ/tap` a instalaci zopakuj.
 
 Novou verzi nainstaluješ přes `brew update` a `brew upgrade term-holdem`. Na Linuxu je potřeba glibc 2.34 nebo novější.
+
+### Windows
+
+Z [posledního vydání](https://github.com/MikeshCZ/Term-Holdem/releases/latest) si stáhni archiv pro svůj procesor:
+
+- `term-holdem-…-windows-x86_64.zip` pro Intel a AMD
+- `term-holdem-…-windows-arm64.zip` pro ARM
+
+Rozbal ho, otevři složku ve [Windows Terminalu](https://aka.ms/terminal) a spusť:
+
+```powershell
+.\term-holdem.exe
+```
+
+Program není podepsaný, takže Windows můžou při prvním spuštění zobrazit varování. V tom případě zvol **Další informace** a **Přesto spustit**.
 
 ### Ze zdrojového kódu
 
@@ -86,7 +101,7 @@ Tím se nainstaluje program `term-holdem`. Jen na vyzkoušení bez instalace sta
 
 Okno musí mít aspoň 80×24 znaků. Od 116 sloupců se vedle stolu ukáže i průběh hry.
 
-Nejlíp hra vypadá v terminálu s 24bitovými barvami, které pozná podle proměnné `COLORTERM`. Jinde použije paletu 256 barev.
+Nejlíp hra vypadá v terminálu s 24bitovými barvami, které pozná podle proměnné `COLORTERM`. Pozná i Windows Terminal. Jinde použije paletu 256 barev.
 
 ## Použití
 
@@ -145,7 +160,7 @@ Celá hra jde ovládat i myší. Klikat se dá na všechna tlačítka i na nabí
 
 ### Zvuk
 
-Zvuky přehrává systém: na macOS `afplay`, na Linuxu první dostupný z programů `paplay`, `pw-play` a `aplay`. Když žádný není, hra je potichu. Přes SSH je zvuk na začátku vypnutý, protože by hrál na vzdáleném počítači.
+Zvuky přehrává systém: na macOS `afplay`, na Linuxu první dostupný z programů `paplay`, `pw-play` a `aplay`, na Windows vestavěné rozhraní waveOut. Když nic z toho není k dispozici, hra je potichu. Přes SSH je zvuk na začátku vypnutý, protože by hrál na vzdáleném počítači.
 
 ### Soupeři
 
@@ -191,6 +206,7 @@ Ve složce `.vscode` je připravené ladění (F5) a úlohy pro debug i release.
 | `src/cards.rs` | karty a balíček |
 | `src/ui.rs` | kreslení na obrazovku |
 | `src/sound.rs` | zvukové efekty |
+| `src/sound/` | přehrávání zvuku na jednotlivých systémech |
 | `src/lang.rs` | rozpoznání jazyka a pomůcky pro překlady |
 | `README.md` | anglická verze tohoto README |
 

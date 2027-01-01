@@ -55,11 +55,11 @@ Click an image to enlarge it.
 | --- | --- |
 | macOS | supported |
 | Linux | supported |
-| Windows | should work without sound, not tested yet |
+| Windows | supported |
 
 ## Installation
 
-### Homebrew (recommended)
+### Homebrew (recommended for macOS and Linux)
 
 On macOS and Linux (both x86_64 and ARM), the easiest way to install the game is with [Homebrew](https://brew.sh) from [its own tap](https://github.com/MikeshCZ/homebrew-tap):
 
@@ -71,6 +71,21 @@ brew install term-holdem
 If Homebrew refuses to install from an untrusted tap, allow it with `brew trust MikeshCZ/tap` and repeat the installation.
 
 To install a new version, run `brew update` and `brew upgrade term-holdem`. Linux needs glibc 2.34 or newer.
+
+### Windows
+
+Download the archive for your processor from the [latest release](https://github.com/MikeshCZ/Term-Holdem/releases/latest):
+
+- `term-holdem-…-windows-x86_64.zip` for Intel and AMD
+- `term-holdem-…-windows-arm64.zip` for ARM
+
+Extract it, open the folder in [Windows Terminal](https://aka.ms/terminal) and run:
+
+```powershell
+.\term-holdem.exe
+```
+
+The program is not signed, so Windows may warn you the first time you run it. In that case choose **More info** and **Run anyway**.
 
 ### From source
 
@@ -86,7 +101,7 @@ This installs the `term-holdem` program. To just try the game without installing
 
 The window has to be at least 80×24 characters. From 116 columns up, the hand history is shown next to the table.
 
-The game looks best in a terminal with 24-bit colors, which it recognizes by the `COLORTERM` variable. Elsewhere it uses the 256-color palette.
+The game looks best in a terminal with 24-bit colors, which it recognizes by the `COLORTERM` variable. It also recognizes Windows Terminal. Elsewhere it uses the 256-color palette.
 
 ## Usage
 
@@ -145,7 +160,7 @@ The number keys above the letters also work without `Shift` on Czech, Slovak and
 
 ### Sound
 
-The system plays the sounds: `afplay` on macOS, and the first available of `paplay`, `pw-play` and `aplay` on Linux. Without any of them the game is silent. Over SSH the sound starts turned off, because it would play on the remote computer.
+The system plays the sounds: `afplay` on macOS, the first available of `paplay`, `pw-play` and `aplay` on Linux, and the built-in waveOut interface on Windows. If none of them is available, the game is silent. Over SSH the sound starts turned off, because it would play on the remote computer.
 
 ### Opponents
 
@@ -193,6 +208,7 @@ The code is commented in Czech.
 | `src/cards.rs` | cards and the deck |
 | `src/ui.rs` | drawing on the screen |
 | `src/sound.rs` | sound effects |
+| `src/sound/` | sound playback on each system |
 | `src/lang.rs` | language detection and translation helpers |
 | `README.cs.md` | Czech version of this README |
 

@@ -1,9 +1,7 @@
-//! Zvukové efekty. Počítají se za běhu a přehrává je systémový přehrávač,
-//! takže hra nepotřebuje zvukové soubory ani knihovnu. Bez přehrávače je ticho.
+//! Zvukové efekty. Počítají se za běhu a přehrává je systém, takže hra
+//! nepotřebuje zvukové soubory. Když systém přehrávat neumí, je ticho.
 
 use std::f32::consts::{PI, TAU};
-use std::path::PathBuf;
-use std::process::{Child, Command, Stdio};
 
 const RATE: u32 = 44_100;
 /// Nejvyšší výchylka běžného zvuku, 1 je maximum.
@@ -24,63 +22,15 @@ pub enum Sound {
     Lose,
 }
 
-/// Přehrávače v pořadí, v jakém se zkouší.
-const PLAYERS: &[(&str, &[&str])] = if cfg!(target_os = "macos") {
-    &[("afplay", &[])]
-} else {
-    &[("paplay", &[]), ("pw-play", &[]), ("aplay", &["-q"])]
-};
+#[cfg(not(windows))]
+mod command;
+#[cfg(windows)]
+mod wave_out;
 
-pub struct Player {
-    dir: PathBuf,
-    players: &'static [(&'static str, &'static [&'static str])],
-    playing: Vec<Child>,
-}
-
-impl Player {
-    pub fn new() -> Self {
-        Player {
-            dir: std::env::temp_dir().join(format!("term-holdem-{:016x}", rand::random::<u64>())),
-            players: PLAYERS,
-            playing: Vec::new(),
-        }
-    }
-
-    /// Hra se kvůli zvuku nesmí zastavit ani spadnout, chyby proto znamenají ticho.
-    pub fn play(&mut self, sound: Sound) {
-        self.playing.retain_mut(|child| matches!(child.try_wait(), Ok(None)));
-        if self.players.is_empty() || self.playing.len() >= MAX_PLAYING {
-            return;
-        }
-        let path = self.dir.join(format!("{sound:?}.wav").replace([' ', '{', '}', ':', ','], ""));
-        if !path.exists() {
-            let ready = self.dir.is_dir() || std::fs::create_dir(&self.dir).is_ok();
-            if !ready || std::fs::write(&path, wav(&render(sound))).is_err() {
-                self.players = &[];
-                return;
-            }
-        }
-        while let Some((program, args)) = self.players.first() {
-            let child = Command::new(program)
-                .args(*args)
-                .arg(&path)
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .spawn();
-            match child {
-                Ok(child) => return self.playing.push(child),
-                Err(_) => self.players = &self.players[1..],
-            }
-        }
-    }
-}
-
-impl Drop for Player {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.dir);
-    }
-}
+#[cfg(not(windows))]
+pub use command::Player;
+#[cfg(windows)]
+pub use wave_out::Player;
 
 // ---------------------------------------------------------------- výpočet
 
@@ -207,26 +157,9 @@ fn render(sound: Sound) -> Vec<f32> {
     m.0.iter().map(|s| s / peak * level(sound)).collect()
 }
 
-/// WAV, mono, 16 bitů.
-fn wav(samples: &[f32]) -> Vec<u8> {
-    let size = samples.len() as u32 * 2;
-    let mut out = Vec::with_capacity(44 + size as usize);
-    out.extend(b"RIFF");
-    out.extend((36 + size).to_le_bytes());
-    out.extend(b"WAVEfmt ");
-    out.extend(16u32.to_le_bytes());
-    out.extend(1u16.to_le_bytes()); // PCM
-    out.extend(1u16.to_le_bytes()); // počet kanálů
-    out.extend(RATE.to_le_bytes());
-    out.extend((RATE * 2).to_le_bytes());
-    out.extend(2u16.to_le_bytes());
-    out.extend(16u16.to_le_bytes());
-    out.extend(b"data");
-    out.extend(size.to_le_bytes());
-    for s in samples {
-        out.extend(((s.clamp(-1.0, 1.0) * i16::MAX as f32) as i16).to_le_bytes());
-    }
-    out
+/// Vzorky v 16 bitech, jak je chtějí přehrávače.
+fn pcm(samples: &[f32]) -> Vec<i16> {
+    samples.iter().map(|s| (s.clamp(-1.0, 1.0) * i16::MAX as f32) as i16).collect()
 }
 
 #[cfg(test)]
@@ -252,7 +185,7 @@ mod tests {
             let peak = samples.iter().fold(0.0f32, |p, s| p.max(s.abs()));
             assert!((peak - level(sound)).abs() < 0.01, "{sound:?} {peak}");
             assert!(samples[0].abs() < 0.01 && samples[samples.len() - 1].abs() < 0.01);
-            assert_eq!(wav(&samples).len(), 44 + samples.len() * 2);
+            assert_eq!(pcm(&samples).len(), samples.len());
         }
     }
 }
