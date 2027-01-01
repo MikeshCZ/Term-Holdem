@@ -129,6 +129,8 @@ Celá hra jde ovládat i myší. Klikat se dá na všechna tlačítka i na nabí
 | `4`, `I` | all-in |
 | `Enter` / `Esc` | potvrdit / zrušit |
 
+Číselné klávesy nad písmeny fungují i bez `Shiftu` na české, slovenské a francouzské klávesnici, kde píšou `+ěšč`, `+ľšč` a `&é"'`.
+
 **Ostatní**
 
 | Klávesa | Akce |

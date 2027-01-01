@@ -129,6 +129,8 @@ The whole game can be played with a mouse too. You can click all the buttons and
 | `4`, `I` | all-in |
 | `Enter` / `Esc` | confirm / cancel |
 
+The number keys above the letters also work without `Shift` on Czech, Slovak and French keyboards, where they type `+ěšč`, `+ľšč` and `&é"'`.
+
 **Other**
 
 | Key | Action |

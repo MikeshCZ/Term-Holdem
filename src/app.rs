@@ -668,7 +668,7 @@ impl App {
         let bb = self.game.big_blind;
         // Dvacetina hráčových žetonů, zaokrouhlená na celé velké blindy.
         let leap = ((self.game.players[HUMAN].stack / 20 + bb / 2) / bb).max(1) * bb;
-        let to = match code {
+        let to = match number_row(code) {
             KeyCode::Enter => return self.act(Action::RaiseTo(now)),
             KeyCode::Esc | KeyCode::Char('r') => {
                 self.raise = None;
@@ -685,6 +685,19 @@ impl App {
             _ => now,
         };
         self.raise = Some(to.clamp(l.min_to, l.max_to));
+    }
+}
+
+/// Klávesy 1 až 4 v horní řadě píšou na některých klávesnicích bez Shiftu jiné znaky.
+/// Terminál posílá jen znak, ne polohu klávesy, takže se rozložení pozná podle něj.
+fn number_row(code: KeyCode) -> KeyCode {
+    // Česká, slovenská a francouzská klávesnice, velká písmena kvůli Caps Locku.
+    match code {
+        KeyCode::Char('+' | '&') => KeyCode::Char('1'),
+        KeyCode::Char('ě' | 'Ě' | 'ľ' | 'Ľ' | 'é' | 'É') => KeyCode::Char('2'),
+        KeyCode::Char('š' | 'Š' | '"') => KeyCode::Char('3'),
+        KeyCode::Char('č' | 'Č' | '\'') => KeyCode::Char('4'),
+        c => c,
     }
 }
 
@@ -893,6 +906,24 @@ mod tests {
         assert_eq!(app.raise, Some(app.legal().max_to));
         app.handle_key(KeyCode::Char('p'));
         assert_eq!(app.speed, 2);
+    }
+
+    #[test]
+    fn number_row_works_on_other_layouts() {
+        let mut app = App::new(1, Lang::Cs, Setup { chips: 100_000, opponents: 5 });
+        app.restart();
+        wait_for_turn(&mut app);
+        app.handle_key(KeyCode::Char('r'));
+        let min = app.legal().min_to;
+        let mut press = |c| {
+            app.raise = Some(min);
+            app.handle_key(KeyCode::Char(c));
+            app.raise
+        };
+        let expected: Vec<_> = "1234".chars().map(&mut press).collect();
+        for row in ["+ěšč", "+ĚŠČ", "+ľšč", "&é\"'"] {
+            assert_eq!(row.chars().map(&mut press).collect::<Vec<_>>(), expected, "{row}");
+        }
     }
 
     #[test]
