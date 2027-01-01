@@ -56,7 +56,7 @@ jobs:
           version=${GITHUB_REF_NAME//\//-}
           folder="term-holdem-$version-$NAME"
           mkdir "$folder"
-          cp "target/$TARGET/release/term-holdem" LICENSE README.md README.en.md "$folder"
+          cp "target/$TARGET/release/term-holdem" LICENSE README.md README.cs.md "$folder"
           tar -czf "$folder.tar.gz" "$folder"
 
       - uses: actions/upload-artifact@v7
